@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glass House</title>
+<style>
+:root{
+  --paper:#FBFAF7;
+  --card:#FFFFFF;
+  --ink:#101014;
+  --hot:#E8241B;
+  --cool:#0B57C8;
+  --good:#0A7A3E;
+  --quiet:#3A3A44;
+  --hair:rgba(16,16,20,.18);
+}
+*{box-sizing:border-box;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);overscroll-behavior-y:none}
+body{
+  font-family:ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:19px;line-height:1.45;
+  padding:16px 16px 70px;max-width:760px;margin:0 auto;
+}
+h1{font-size:38px;line-height:1;font-weight:800;letter-spacing:-.025em;margin:0 0 8px}
+.sub{font-size:18px;font-weight:600;color:var(--quiet);margin:0}
+h2{font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0 0 2px}
+.blurb{font-size:17px;font-weight:500;color:var(--quiet);margin:0 0 12px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;font-weight:700}
+
+header{border-bottom:5px solid var(--ink);padding-bottom:14px}
+
+/* ---- sticky tab bar ---- */
+nav{
+  position:sticky;top:0;z-index:20;background:var(--paper);
+  display:flex;gap:0;margin:0 -16px 0;padding:0 16px;
+  border-bottom:4px solid var(--ink);overflow-x:auto;scrollbar-width:none;
+}
+nav::-webkit-scrollbar{display:none}
+nav button{
+  flex:0 0 auto;font:inherit;font-size:16px;font-weight:800;
+  background:none;border:none;color:var(--quiet);
+  padding:14px 14px;cursor:pointer;white-space:nowrap;
+  border-bottom:5px solid transparent;margin-bottom:-4px;
+}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--hot)}
+nav button:focus-visible{outline:3px solid var(--cool);outline-offset:-3px}
+
+.panel{display:none;padding-top:22px}
+.panel.on{display:block}
+section{margin-bottom:34px}
+
+/* ---- verdict ---- */
+.verdict{border:5px solid var(--ink);background:var(--card);padding:16px;margin:20px 0 0}
+.verdict .big{font-size:50px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.verdict .cap{font-size:17px;font-weight:700;margin-top:8px;color:var(--quiet)}
+.meter{height:16px;background:var(--card);border:3px solid var(--ink);margin-top:14px}
+.meter i{display:block;height:100%;background:var(--hot);width:0;transition:width .5s ease}
+
+/* ---- rows ---- */
+.row{display:flex;gap:12px;align-items:baseline;padding:11px 0;border-top:2px solid var(--hair)}
+.row:last-child{border-bottom:2px solid var(--hair)}
+.k{flex:0 0 42%;font-size:16px;font-weight:700}
+.v{flex:1;font-size:17px;font-weight:600;word-break:break-word;font-variant-numeric:tabular-nums}
+.v.flag{color:var(--hot)}
+.v.ok{color:var(--good)}
+.v.info{color:var(--cool)}
+.bits{font-size:14px;font-weight:800;color:var(--quiet);margin-left:6px;white-space:nowrap}
+
+/* ---- controls ---- */
+button.act{
+  font:inherit;font-weight:800;font-size:18px;width:100%;
+  background:var(--ink);color:var(--paper);border:none;padding:15px 12px;
+  margin-top:12px;cursor:pointer;
+}
+button.act.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 4px var(--ink)}
+button.act.danger{background:var(--hot)}
+button.act:active{transform:translateY(1px)}
+button.act:focus-visible{outline:4px solid var(--cool);outline-offset:3px}
+.btns{display:flex;gap:10px}
+.btns button.act{flex:1}
+
+/* ---- lab ---- */
+#pad{width:100%;height:280px;display:block;background:#fff;border:4px solid var(--ink);touch-action:none}
+#zoom{width:100%;height:170px;display:block;image-rendering:pixelated;background:#fff;border:4px solid var(--ink);margin-top:12px}
+.hint{font-size:16px;font-weight:700;color:var(--quiet);margin:8px 0 0;text-align:center}
+.hashbox{border:4px solid var(--ink);background:var(--card);padding:14px;margin-top:14px;text-align:center}
+.hashbox .lab{font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet)}
+.hashbox .val{font-family:ui-monospace,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:.03em;margin-top:4px;word-break:break-all}
+.hashbox.live .val{color:var(--hot)}
+.hashbox.locked .val{color:var(--cool)}
+.runs{margin-top:12px}
+.run{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:3px solid var(--hair);font-size:17px;font-weight:700}
+.run .h{font-family:ui-monospace,Menlo,monospace;color:var(--cool)}
+
+/* ---- notes ---- */
+.note{font-size:17px;font-weight:600;background:var(--card);border-left:8px solid var(--cool);padding:13px 14px;margin-top:16px}
+.note.warn{border-left-color:var(--hot)}
+.note.good{border-left-color:var(--good)}
+.note b{font-weight:800}
+
+/* ---- host list ---- */
+.host{border-top:2px solid var(--hair);padding:12px 0}
+.host:last-child{border-bottom:2px solid var(--hair)}
+.host .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.host .ip{font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:800}
+.host .kind{font-size:16px;font-weight:800;color:var(--cool)}
+.host .meta{font-size:16px;font-weight:600;color:var(--quiet);margin-top:3px;word-break:break-word}
+.tag{display:inline-block;font-size:14px;font-weight:800;padding:2px 7px;margin-right:5px;background:var(--ink);color:var(--paper)}
+.tag.gw{background:var(--cool)}
+.tag.me{background:var(--good)}
+
+textarea{
+  width:100%;height:230px;font-family:ui-monospace,Menlo,monospace;
+  font-size:13px;font-weight:600;border:4px solid var(--ink);
+  background:var(--card);color:var(--ink);padding:10px;margin-top:12px;
+}
+.status{font-size:16px;font-weight:800;margin-top:10px}
+footer{margin-top:40px;border-top:5px solid var(--ink);padding-top:14px;font-size:16px;font-weight:600;color:var(--quiet)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Glass house</h1>
+  <p class="sub">Everything this phone tells a website before you touch anything.</p>
+</header>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="sum">Summary</button>
+  <button role="tab" aria-selected="false" data-tab="lab">Lab</button>
+  <button role="tab" aria-selected="false" data-tab="dev">Device</button>
+  <button role="tab" aria-selected="false" data-tab="net">Network</button>
+  <button role="tab" aria-selected="false" data-tab="lan">LAN</button>
+  <button role="tab" aria-selected="false" data-tab="out">Report</button>
+</nav>
+
+<!-- ================= SUMMARY ================= -->
+<div class="panel on" id="p-sum">
+  <div class="verdict">
+    <div class="big" id="uniqScore">measuring…</div>
+    <div class="cap" id="uniqCap">Reading the signals this page can see</div>
+    <div class="meter"><i id="uniqBar"></i></div>
+  </div>
+
+  <div class="note">Everything runs on this device. Nothing is sent anywhere except the two lookups you tap yourself.</div>
+
+  <section style="margin-top:30px">
+    <h2>Strongest identifiers</h2>
+    <p class="blurb">Ranked by how much each one narrows you down. Bits are doublings — 10 bits is 1 in 1,024.</p>
+    <div id="topSignals"></div>
+  </section>
+
+  <section>
+    <h2>What actually helps</h2>
+    <div class="note">Safari → <b>Advanced → Advanced Tracking and Fingerprinting Protection</b>. Set it to all browsing, not just private. It noises the canvas and audio reads between sessions, which breaks the two strongest signals below.</div>
+    <div class="note warn">A VPN moves your IP but changes none of the device signals. Fingerprinting was built specifically to survive that.</div>
+    <div class="note good">California's DROP at <code>privacy.ca.gov</code> is the only thing that removes you from data brokers at scale. One request, 500+ companies, enforceable since August 2026.</div>
+  </section>
+</div>
+
+<!-- ================= LAB ================= -->
+<div class="panel" id="p-lab">
+  <section>
+    <h2>Draw something</h2>
+    <p class="blurb">Every pixel feeds a hash. Wiggle a line twice and the number changes completely — which is exactly why trackers don't use your input.</p>
+    <canvas id="pad"></canvas>
+    <p class="hint">Drag in the white box</p>
+    <div class="hashbox live">
+      <div class="lab">Your drawing, hashed</div>
+      <div class="val" id="liveHash">—</div>
+    </div>
+    <div class="btns">
+      <button class="act ghost" id="clear">Clear</button>
+      <button class="act" id="zoomBtn">Zoom the edges</button>
+    </div>
+    <canvas id="zoom"></canvas>
+    <p class="hint" id="zoomCap">Draw a curve, then zoom</p>
+  </section>
+
+  <section>
+    <h2>The real probe</h2>
+    <p class="blurb">A fixed shape, drawn offscreen: layered text, an arc, a multiply-blended fill. The instructions are identical on every phone. Only the hardware executing them differs.</p>
+    <div class="hashbox locked">
+      <div class="lab">This device's canvas ID</div>
+      <div class="val" id="probeHash">—</div>
+    </div>
+    <button class="act" id="runProbe">Run the probe</button>
+    <div class="runs" id="runs"></div>
+    <div class="note warn" id="verdict" style="display:none"></div>
+  </section>
+
+  <section>
+    <h2>Why it holds</h2>
+    <p class="blurb">A few pixels along each curve land half-lit. Your GPU rounds those alpha values one way, another chip rounds them a shade differently, and hashing the whole image turns that handful of pixels into a completely different number. It survives clearing cookies because no cookie was ever involved.</p>
+  </section>
+</div>
+
+<!-- ================= DEVICE ================= -->
+<div class="panel" id="p-dev">
+  <section>
+    <h2>Hardware and screen</h2>
+    <p class="blurb">Free to read, no permission prompt.</p>
+    <div id="hw"></div>
+  </section>
+  <section>
+    <h2>Where you are</h2>
+    <p class="blurb">Clock and language give away region without ever touching location services.</p>
+    <div id="loc"></div>
+  </section>
+  <section>
+    <h2>Silent signatures</h2>
+    <p class="blurb">Rendered offscreen and hashed.</p>
+    <div id="fp"></div>
+  </section>
+  <section>
+    <h2>Media and voices</h2>
+    <p class="blurb">Which codecs and speech voices your OS build ships. Surprisingly identifying.</p>
+    <div id="media"></div>
+  </section>
+  <section>
+    <h2>Stored here</h2>
+    <p class="blurb">What this page can already see saved under this address.</p>
+    <div id="store"></div>
+    <button class="act danger" id="wipe">Erase this site's stored data</button>
+    <div class="note warn">Only clears storage for the address this file is open under. No page can reach other sites' data. For everything: Settings → Safari → Clear History and Website Data.</div>
+  </section>
+  <section>
+    <h2>Permissions</h2>
+    <div id="perm"></div>
+  </section>
+</div>
+
+<!-- ================= NETWORK ================= -->
+<div class="panel" id="p-net">
+  <section>
+    <h2>Browser view</h2>
+    <p class="blurb">What a page can learn about your connection on its own.</p>
+    <div id="netBrowser"></div>
+    <div class="btns">
+      <button class="act" id="ipbtn">Look up public IP</button>
+      <button class="act ghost" id="rtcbtn">Test WebRTC leak</button>
+    </div>
+    <div class="note" id="rtcNote" style="display:none"></div>
+  </section>
+
+  <section>
+    <h2>Scavenger profile</h2>
+    <p class="blurb" id="scavBlurb">Run <code>serve()</code> from scavenger and this fills in with the connection facts a browser can't reach — carrier, NAT shape, DNS hijacking, blocked ports.</p>
+    <div id="scavStatus" class="status">Looking for scavenger…</div>
+    <div id="scavProfile"></div>
+    <div id="scavPorts"></div>
+    <div id="scavLatency"></div>
+  </section>
+</div>
+
+<!-- ================= LAN ================= -->
+<div class="panel" id="p-lan">
+  <section>
+    <h2>Neighbours</h2>
+    <p class="blurb">Devices scavenger found on the same network. On cellular this stays empty — carriers isolate subscribers from each other.</p>
+    <div id="lanStatus" class="status">Waiting for scavenger…</div>
+    <div id="lanHosts"></div>
+  </section>
+</div>
+
+<!-- ================= REPORT ================= -->
+<div class="panel" id="p-out">
+  <section>
+    <h2>Full report</h2>
+    <p class="blurb">Everything on one page as JSON. Includes the scavenger profile if it's connected.</p>
+    <div class="btns">
+      <button class="act" id="buildReport">Build report</button>
+      <button class="act ghost" id="copyReport">Copy</button>
+    </div>
+    <textarea id="reportOut" spellcheck="false" placeholder="Tap build"></textarea>
+    <div class="status" id="copyStatus"></div>
+    <div class="note warn">This file contains your fingerprint. Don't paste it anywhere public unless that's the point.</div>
+  </section>
+</div>
+
+<footer>Glass House · reads only, stores nothing, phones home to nobody.</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================ helpers ============================ */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];}); }
+function hash(str){
+  var h=5381;
+  for(var i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))|0; }
+  return (h>>>0).toString(16).toUpperCase().padStart(8,'0');
+}
+function rows(el,list){
+  if(!el) return;
+  el.innerHTML=list.map(function(r){
+    var cls=r.flag?' flag':(r.ok?' ok':(r.info?' info':''));
+    var bits=r.bits?'<span class="bits">'+r.bits.toFixed(1)+' bits</span>':'';
+    return '<div class="row"><span class="k">'+esc(r.k)+'</span><span class="v'+cls+'">'+esc(r.v)+bits+'</span></div>';
+  }).join('');
+}
+function safe(fn,fallback){ try{ var v=fn(); return (v===undefined||v===null)?fallback:v; }catch(e){ return fallback; } }
+
+var n=navigator, s=screen;
+var REPORT={ generated:new Date().toISOString(), device:{}, signatures:{}, network:{}, scavenger:null };
+var SIGNALS=[];   // {name, bits, detail}
+
+/* ============================ tabs ============================ */
+Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){
+  b.addEventListener('click',function(){
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(x){ x.setAttribute('aria-selected','false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.panel'),function(x){ x.classList.remove('on'); });
+    b.setAttribute('aria-selected','true');
+    var p=$('p-'+b.dataset.tab);
+    if(p) p.classList.add('on');
+    if(b.dataset.tab==='lab' && typeof resizePadKeep==='function') resizePadKeep();
+    window.scrollTo(0,0);
+  });
+});
+
+/* ============================ hardware ============================ */
+var hw=[
+  {k:'Browser string', v:n.userAgent, flag:true, bits:6},
+  {k:'Platform', v:safe(function(){return n.platform;},'hidden')},
+  {k:'Screen', v:s.width+' × '+s.height+' pts', bits:2},
+  {k:'Pixel ratio', v:(window.devicePixelRatio||1)+'×', bits:1},
+  {k:'Viewport', v:window.innerWidth+' × '+window.innerHeight},
+  {k:'Colour depth', v:s.colorDepth+'-bit'},
+  {k:'CPU cores', v:safe(function(){return n.hardwareConcurrency;},'hidden'), bits:n.hardwareConcurrency?2:0},
+  {k:'Device memory', v:safe(function(){return n.deviceMemory+' GB';},'hidden'), bits:n.deviceMemory?1.5:0},
+  {k:'Touch points', v:n.maxTouchPoints||0},
+  {k:'Reduced motion', v:safe(function(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'on':'off';},'?')},
+  {k:'Dark mode', v:safe(function(){return matchMedia('(prefers-color-scheme: dark)').matches?'on':'off';},'?')},
+  {k:'Battery API', v:('getBattery' in n)?'exposed':'blocked', flag:('getBattery' in n)},
+  {k:'PDF viewer', v:safe(function(){return n.pdfViewerEnabled?'yes':'no';},'?')}
+];
+rows($('hw'),hw);
+hw.forEach(function(r){ REPORT.device[r.k]=r.v; });
+SIGNALS.push({name:'Browser string',bits:6});
+SIGNALS.push({name:'Screen + pixel ratio',bits:3});
+if(n.hardwareConcurrency) SIGNALS.push({name:'CPU cores',bits:2});
+
+/* ============================ locale ============================ */
+var tz='unknown',off='';
+try{
+  tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  var m=-(new Date().getTimezoneOffset())/60;
+  off='UTC'+(m>=0?'+':'')+m;
+}catch(e){}
+var loc=[
+  {k:'Time zone', v:tz, flag:true, bits:4},
+  {k:'UTC offset', v:off},
+  {k:'Language', v:n.language||'—', bits:2},
+  {k:'All languages', v:(n.languages||[]).join(', ')||'—'},
+  {k:'Number format', v:safe(function(){return (1234567.89).toLocaleString();},'—')},
+  {k:'Calendar', v:safe(function(){return Intl.DateTimeFormat().resolvedOptions().calendar;},'—')},
+  {k:'Do Not Track', v:(n.doNotTrack==='1')?'on (widely ignored)':'off'},
+  {k:'Global Privacy Control', v:safe(function(){return n.globalPrivacyControl?'on (legally binding in CA)':'off';},'off'), ok:!!n.globalPrivacyControl}
+];
+rows($('loc'),loc);
+loc.forEach(function(r){ REPORT.device[r.k]=r.v; });
+SIGNALS.push({name:'Time zone',bits:4});
+SIGNALS.push({name:'Language set',bits:2});
+
+/* ============================ signatures ============================ */
+var SIG={ canvas:'blocked', audio:'pending', glVendor:'blocked', glRenderer:'blocked',
+          fonts:0, fontTotal:0, math:'blocked', rects:'blocked' };
+
+function drawProbe(){
+  var c=document.createElement('canvas');
+  c.width=300; c.height=70;
+  var g=c.getContext('2d');
+  g.textBaseline='top';
+  g.font="16px 'Arial'";
+  g.fillStyle='#f60'; g.fillRect(0,0,130,26);
+  g.fillStyle='rgba(20,80,200,0.7)';
+  g.fillText('glass house \u2601 \u00a9\u00e9\u00f1', 4, 8);
+  g.strokeStyle='rgba(200,0,120,0.5)'; g.lineWidth=3;
+  g.beginPath(); g.arc(90,40,24,0,Math.PI*2); g.stroke();
+  g.globalCompositeOperation='multiply';
+  g.fillStyle='rgba(0,180,120,0.6)';
+  g.beginPath(); g.arc(150,40,24,0,Math.PI*2); g.fill();
+  return hash(c.toDataURL());
+}
+SIG.canvas=safe(drawProbe,'blocked');
+
+try{
+  var gc=document.createElement('canvas');
+  var gl=gc.getContext('webgl')||gc.getContext('experimental-webgl');
+  if(gl){
+    var dbg=gl.getExtension('WEBGL_debug_renderer_info');
+    if(dbg){
+      SIG.glVendor=gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL)||'masked';
+      SIG.glRenderer=gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||'masked';
+    }else{
+      SIG.glVendor=gl.getParameter(gl.VENDOR);
+      SIG.glRenderer=gl.getParameter(gl.RENDERER);
+    }
+    SIG.glExts=safe(function(){ return gl.getSupportedExtensions().length; },0);
+    SIG.glMaxTex=safe(function(){ return gl.getParameter(gl.MAX_TEXTURE_SIZE); },0);
+  }
+}catch(e){}
+
+SIG.math=safe(function(){
+  var v=[Math.tan(-1e300),Math.sinh(1),Math.cosh(10),Math.expm1(1),
+         Math.atanh(0.5),Math.pow(Math.PI,-100),Math.log1p(0.5)];
+  return hash(v.join(','));
+},'blocked');
+
+SIG.rects=safe(function(){
+  var d=document.createElement('div');
+  d.style.cssText='position:absolute;left:-9999px;width:11.7px;height:3.3px;font-size:17.3px;transform:rotate(2.7deg)';
+  d.textContent='x';
+  document.body.appendChild(d);
+  var r=d.getBoundingClientRect();
+  var out=hash([r.width,r.height,r.top,r.left].join(','));
+  document.body.removeChild(d);
+  return out;
+},'blocked');
+
+(function fonts(){
+  try{
+    var probe=['Helvetica Neue','Courier New','Georgia','Palatino','Optima','Futura',
+      'Baskerville','Zapfino','Marker Felt','Papyrus','Chalkboard SE','Snell Roundhand',
+      'Bodoni 72','Menlo','Avenir Next','American Typewriter','Didot','Copperplate',
+      'Hoefler Text','Gill Sans','Trattatello','Party LET','Savoye LET'];
+    SIG.fontTotal=probe.length;
+    var span=document.createElement('span');
+    span.style.cssText='position:absolute;left:-9999px;font-size:72px;';
+    span.textContent='mmmmmwwwiiiLL';
+    document.body.appendChild(span);
+    span.style.fontFamily='monospace';
+    var rw=span.offsetWidth, rh=span.offsetHeight;
+    probe.forEach(function(f){
+      span.style.fontFamily="'"+f+"',monospace";
+      if(span.offsetWidth!==rw||span.offsetHeight!==rh) SIG.fonts++;
+    });
+    document.body.removeChild(span);
+  }catch(e){}
+})();
+
+try{
+  var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(AC){
+    var ac=new AC(1,5000,44100);
+    var osc=ac.createOscillator();
+    osc.type='triangle'; osc.frequency.value=10000;
+    var comp=ac.createDynamicsCompressor();
+    osc.connect(comp); comp.connect(ac.destination);
+    osc.start(0); ac.startRendering();
+    ac.oncomplete=function(ev){
+      var d=ev.renderedBuffer.getChannelData(0), sum=0;
+      for(var i=2000;i<4000;i++) sum+=Math.abs(d[i]);
+      SIG.audio=hash(sum.toString());
+      paintSigs();
+    };
+    setTimeout(function(){ if(SIG.audio==='pending'){ SIG.audio='timed out'; paintSigs(); } },3000);
+  } else { SIG.audio='blocked'; }
+}catch(e){ SIG.audio='blocked'; }
+
+function paintSigs(){
+  var list=[
+    {k:'Canvas', v:SIG.canvas, flag:SIG.canvas!=='blocked', bits:SIG.canvas!=='blocked'?8:0},
+    {k:'Audio', v:SIG.audio, flag:/^[0-9A-F]{8}$/.test(SIG.audio), bits:/^[0-9A-F]{8}$/.test(SIG.audio)?5:0},
+    {k:'Graphics chip', v:SIG.glRenderer, flag:SIG.glRenderer!=='blocked', bits:SIG.glRenderer!=='blocked'?6:0},
+    {k:'Graphics vendor', v:SIG.glVendor},
+    {k:'WebGL extensions', v:safe(function(){return SIG.glExts+' supported';},'—')},
+    {k:'Max texture', v:safe(function(){return SIG.glMaxTex+' px';},'—')},
+    {k:'Float rounding', v:SIG.math, bits:1},
+    {k:'Layout metrics', v:SIG.rects, bits:1.5},
+    {k:'Fonts detected', v:SIG.fonts+' of '+SIG.fontTotal+' probed', bits:SIG.fonts?3:0}
+  ];
+  rows($('fp'),list);
+  list.forEach(function(r){ REPORT.signatures[r.k]=r.v; });
+  score();
+}
+paintSigs();
+
+/* ============================ media ============================ */
+(function media(){
+  var vid=document.createElement('video'), aud=document.createElement('audio');
+  var tests=[
+    ['H.264', vid, 'video/mp4; codecs="avc1.42E01E"'],
+    ['HEVC', vid, 'video/mp4; codecs="hvc1"'],
+    ['VP9', vid, 'video/webm; codecs="vp9"'],
+    ['AV1', vid, 'video/mp4; codecs="av01.0.05M.08"'],
+    ['AAC', aud, 'audio/mp4; codecs="mp4a.40.2"'],
+    ['Opus', aud, 'audio/ogg; codecs="opus"'],
+    ['FLAC', aud, 'audio/flac']
+  ];
+  var supported=[];
+  var list=tests.map(function(t){
+    var r=safe(function(){ return t[1].canPlayType(t[2]); },'');
+    if(r) supported.push(t[0]);
+    return {k:t[0], v:r||'no', ok:r==='probably'};
+  });
+  var voices=safe(function(){ return (speechSynthesis.getVoices()||[]).length; },0);
+  list.push({k:'Speech voices', v:voices?voices+' installed':'not loaded yet', bits:voices?3:0});
+  list.push({k:'Codec profile', v:hash(supported.join(',')), info:true, bits:2});
+  rows($('media'),list);
+  list.forEach(function(r){ REPORT.device['codec: '+r.k]=r.v; });
+  if(voices) SIGNALS.push({name:'Installed voices',bits:3});
+  SIGNALS.push({name:'Codec profile',bits:2});
+  if(speechSynthesis && !voices){
+    speechSynthesis.onvoiceschanged=function(){ media(); };
+  }
+})();
+
+/* ============================ storage ============================ */
+function storage(){
+  var ls,ss,ck,keys='—';
+  try{ ls=localStorage.length; }catch(e){ ls='blocked'; }
+  try{ ss=sessionStorage.length; }catch(e){ ss='blocked'; }
+  try{ ck=document.cookie?document.cookie.split(';').length:0; }catch(e){ ck='blocked'; }
+  try{
+    if(localStorage.length){
+      keys=Object.keys(localStorage).slice(0,6).join(', ');
+      if(localStorage.length>6) keys+=' …';
+    }
+  }catch(e){}
+  var priv=safe(function(){ localStorage.setItem('_t','1'); localStorage.removeItem('_t'); return 'no'; },'yes');
+  var quota='—';
+  if(n.storage&&n.storage.estimate){
+    n.storage.estimate().then(function(e){
+      $('quotaRow') && ($('quotaRow').textContent=Math.round(e.usage/1024)+' KB of '+Math.round(e.quota/1048576)+' MB');
+    }).catch(function(){});
+  }
+  rows($('store'),[
+    {k:'Cookies here', v:ck, flag:ck>0},
+    {k:'Local storage', v:ls+(ls===1?' item':' items'), flag:ls>0},
+    {k:'Session storage', v:ss+(ss===1?' item':' items')},
+    {k:'Key names', v:keys},
+    {k:'IndexedDB', v:('indexedDB' in window)?'available':'blocked'},
+    {k:'Private browsing', v:priv, ok:priv==='yes'}
+  ]);
+}
+storage();
+$('wipe').addEventListener('click',function(){
+  try{ localStorage.clear(); }catch(e){}
+  try{ sessionStorage.clear(); }catch(e){}
+  try{
+    document.cookie.split(';').forEach(function(c){
+      var k=c.split('=')[0].trim();
+      document.cookie=k+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+    });
+  }catch(e){}
+  this.textContent='Erased';
+  storage();
+});
+
+/* ============================ permissions ============================ */
+(function perms(){
+  var pl=['geolocation','camera','microphone','notifications','clipboard-read'];
+  if(!n.permissions||!n.permissions.query){
+    rows($('perm'),[{k:'Status', v:'This browser will not report permission state'}]);
+    return;
+  }
+  Promise.all(pl.map(function(p){
+    return n.permissions.query({name:p}).then(function(r){
+      return {k:p.replace('-',' ').replace(/^./,function(c){return c.toUpperCase();}), v:r.state, flag:r.state==='granted', ok:r.state==='denied'};
+    }).catch(function(){
+      return {k:p.replace('-',' ').replace(/^./,function(c){return c.toUpperCase();}), v:'not reported'};
+    });
+  })).then(function(res){ rows($('perm'),res); });
+})();
+
+/* ============================ network: browser ============================ */
+function paintNetBrowser(extra){
+  var c=n.connection||n.mozConnection||n.webkitConnection||{};
+  var list=[
+    {k:'Online', v:n.onLine?'yes':'no'},
+    {k:'Connection type', v:c.effectiveType||'not reported'},
+    {k:'Downlink estimate', v:c.downlink?c.downlink+' Mbps':'not reported'},
+    {k:'Round trip estimate', v:c.rtt?c.rtt+' ms':'not reported'},
+    {k:'Data saver', v:(c.saveData===true)?'on':'off'},
+    {k:'Page origin', v:location.origin||'file://'},
+    {k:'Secure context', v:window.isSecureContext?'yes':'no'},
+    {k:'Referrer', v:document.referrer||'none', flag:!!document.referrer}
+  ];
+  if(extra) list=list.concat(extra);
+  rows($('netBrowser'),list);
+  list.forEach(function(r){ REPORT.network[r.k]=r.v; });
+}
+paintNetBrowser();
+
+$('ipbtn').addEventListener('click',function(){
+  var b=this; b.textContent='Looking up…';
+  fetch('https://api.ipify.org?format=json').then(function(r){return r.json();}).then(function(d){
+    REPORT.network['Public IP']=d.ip;
+    paintNetBrowser([{k:'Public IP', v:d.ip, flag:true},{k:'Seen by', v:'every server you connect to'}]);
+    b.textContent='Look up again';
+  }).catch(function(){
+    paintNetBrowser([{k:'Public IP', v:'lookup failed — check connection'}]);
+    b.textContent='Try again';
+  });
+});
+
+$('rtcbtn').addEventListener('click',function(){
+  var b=this, note=$('rtcNote');
+  b.textContent='Testing…';
+  note.style.display='block';
+  note.className='note';
+  note.textContent='Gathering ICE candidates…';
+  var found=[], done=false;
+  function finish(){
+    if(done) return; done=true;
+    b.textContent='Test again';
+    var real=found.filter(function(x){ return !/\.local$/.test(x); });
+    var mdns=found.filter(function(x){ return /\.local$/.test(x); });
+    REPORT.network['WebRTC candidates']=found;
+    if(real.length){
+      note.className='note warn';
+      note.innerHTML='<b>Leaking.</b> WebRTC exposed '+real.map(esc).join(', ')+
+        ' — a real address, readable by any page, VPN or not.';
+    }else if(mdns.length){
+      note.className='note good';
+      note.innerHTML='<b>Protected.</b> WebRTC returned only mDNS placeholders ('+
+        esc(mdns[0])+'). Your browser is substituting a throwaway name for the real address.';
+    }else{
+      note.className='note';
+      note.textContent='No candidates surfaced. WebRTC is unavailable or fully blocked here.';
+    }
+  }
+  try{
+    var pc=new RTCPeerConnection({iceServers:[]});
+    pc.createDataChannel('x');
+    pc.onicecandidate=function(e){
+      if(!e.candidate){ finish(); return; }
+      var m=/([0-9a-zA-Z\-\.]+\.local|(\d{1,3}\.){3}\d{1,3}|[a-f0-9]{1,4}(:[a-f0-9]{0,4}){2,})/i.exec(e.candidate.candidate);
+      if(m && found.indexOf(m[1])<0) found.push(m[1]);
+    };
+    pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).catch(finish);
+    setTimeout(finish,2500);
+  }catch(e){
+    note.className='note';
+    note.textContent='WebRTC is not available in this context.';
+    b.textContent='Test again';
+  }
+});
+
+/* ============================ scavenger bridge ============================ */
+var SCAV_TRIES=[ '/data', 'http://localhost:8080/data', 'http://127.0.0.1:8080/data' ];
+var scavURL=null, scavTimer=null;
+
+function scavFetch(url){
+  return fetch(url,{cache:'no-store'}).then(function(r){
+    if(!r.ok) throw 0;
+    return r.json();
+  });
+}
+
+function findScavenger(i){
+  i=i||0;
+  if(i>=SCAV_TRIES.length){
+    $('scavStatus').textContent='Not running. Start it with serve() and reopen this page from the URL it prints.';
+    $('lanStatus').textContent='Not connected to scavenger.';
+    return;
+  }
+  scavFetch(SCAV_TRIES[i]).then(function(d){
+    if(!d || (!('profile' in d) && !('hosts' in d))) throw 0;
+    scavURL=SCAV_TRIES[i];
+    $('scavStatus').textContent='Connected · '+scavURL;
+    paintScav(d);
+    scavTimer=setInterval(function(){
+      scavFetch(scavURL).then(paintScav).catch(function(){
+        $('scavStatus').textContent='Lost connection to scavenger.';
+        clearInterval(scavTimer);
+      });
+    },5000);
+  }).catch(function(){ findScavenger(i+1); });
+}
+
+function paintScav(d){
+  REPORT.scavenger=d;
+  var p=d.profile||{};
+  var eg=p.egress||{}, dns=p.dns||{}, q=p.quality||{}, cap=p.captive||{}, dl=p.downlink||{};
+
+  $('scavStatus').textContent='Connected · sweep '+(d.sweeps||0)+' · '+(d.phase||'');
+
+  var prof=[
+    {k:'Link grade', v:(q.grade?String(q.grade).toUpperCase()+' — '+(q.line||''):'—'), ok:/good|excel/i.test(q.grade||'')},
+    {k:'Local v4', v:(p.local_v4||'none')+(p.class_v4?' ('+p.class_v4+')':'')},
+    {k:'Local v6', v:p.local_v6||'none'},
+    {k:'Public v4', v:eg.v4||'none', flag:!!eg.v4},
+    {k:'Public v6', v:eg.v6||'none', flag:!!eg.v6},
+    {k:'Carrier', v:((eg.asn||'')+' '+(eg.org||'')).trim()||'unknown', flag:!!eg.org},
+    {k:'Reverse DNS', v:p.egress_rdns||'—'},
+    {k:'Registered to', v:[eg.city,eg.region,eg.country].filter(Boolean).join(', ')||'—', flag:!!eg.city},
+    {k:'Downlink', v:dl.ok?'~'+dl.mbps+' Mbps':'not measured'},
+    {k:'NAT', v:p.nat||'—'},
+    {k:'DNS', v:dns.ok?('ok, '+dns.ms+' ms'):'failing', ok:!!dns.ok},
+    {k:'NXDOMAIN', v:dns.hijacked?('HIJACKED → '+(dns.hijack_ip||'')):'honoured', flag:!!dns.hijacked, ok:!dns.hijacked},
+    {k:'IPv6 records', v:dns.v6_records?'returned':'none'},
+    {k:'Captive portal', v:cap.captive?('DETECTED — '+(cap.detail||'')):'clear', flag:!!cap.captive, ok:!cap.captive},
+    {k:'Traffic interception', v:d.intercepted?'canary answered — something is intercepting':'none detected', flag:!!d.intercepted, ok:!d.intercepted}
+  ];
+  rows($('scavProfile'),prof);
+
+  if(p.ports && p.ports.length){
+    var ports=p.ports.map(function(x){
+      return {k:x.name+' :'+x.port,
+              v:(x.open?Math.round(x.ms)+' ms open':(x.detail||'blocked'))+' · '+(x.note||''),
+              ok:!!x.open, flag:!x.open};
+    });
+    $('scavPorts').innerHTML='<h2 style="margin-top:28px">Outbound ports</h2>'+
+      '<p class="blurb">'+(p.ports_open||0)+' open, '+(p.ports_blocked||0)+' blocked. Blocked ports fingerprint the network operator.</p><div id="ppRows"></div>';
+    rows($('ppRows'),ports);
+  }
+
+  if(p.latency && p.latency.length){
+    var lat=p.latency.map(function(l){
+      return {k:l.name, v:l.ok?(Math.round(l.best)+' ms best / '+Math.round(l.worst)+' worst / '+Math.round(l.jitter)+' jitter'):'unreachable', flag:!l.ok};
+    });
+    $('scavLatency').innerHTML='<h2 style="margin-top:28px">Latency</h2><div id="latRows"></div>';
+    rows($('latRows'),lat);
+  }
+
+  // ---- LAN ----
+  var hosts=d.hosts||[];
+  if(d.isolated){
+    $('lanStatus').textContent='Isolated — '+(d.verdict||'no neighbours reachable. Normal on cellular.');
+    $('lanHosts').innerHTML='';
+  }else if(!hosts.length){
+    $('lanStatus').textContent='Sweeping '+(d.cidr||'')+' · '+Math.round((d.progress||0)*100)+'%';
+  }else{
+    $('lanStatus').textContent=hosts.length+' tracked · '+(d.alive||0)+' alive · '+(d.cidr||'');
+    $('lanHosts').innerHTML=hosts.map(function(h){
+      var tags='';
+      if(h.is_self) tags+='<span class="tag me">this phone</span>';
+      if(h.is_gateway) tags+='<span class="tag gw">gateway</span>';
+      if(h.misses>0) tags+='<span class="tag">quiet</span>';
+      var name=h.disco_name||h.name||'';
+      var meta=[name, h.disco_model, h.ports_label,
+                h.rtt_ms?h.rtt_ms+' ms':'', h.disco_src?'via '+h.disco_src:'']
+               .filter(Boolean).join(' · ');
+      return '<div class="host"><div class="top"><span class="ip">'+esc(h.ip)+
+             '</span><span class="kind">'+esc(h.kind||'unknown')+'</span></div>'+
+             (tags?'<div class="meta">'+tags+'</div>':'')+
+             (meta?'<div class="meta">'+esc(meta)+'</div>':'')+'</div>';
+    }).join('');
+  }
+}
+findScavenger(0);
+
+/* ============================ drawing lab ============================ */
+var pad=$('pad'), dpr=window.devicePixelRatio||1, ctx, lastPt=null, drew=false;
+function sizePad(){
+  var r=pad.getBoundingClientRect();
+  pad.width=Math.round(r.width*dpr);
+  pad.height=Math.round(r.height*dpr);
+  ctx=pad.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=7;
+  ctx.strokeStyle='#101014';
+}
+sizePad();
+function resizePadKeep(){
+  // The pad starts out inside a hidden (display:none) tab panel, so the
+  // very first sizePad() above measures a 0x0 box -- getBoundingClientRect
+  // returns zeros for anything inside a display:none ancestor. That left
+  // the canvas's internal bitmap at 0x0 forever, so nothing you drew ever
+  // showed up even after switching to the Lab tab. Call this again once
+  // the tab is actually visible (and on real window resizes) to pick up
+  // the real size, preserving whatever was already drawn.
+  var img=drew?pad.toDataURL():null;
+  sizePad();
+  if(img){ var i=new Image(); i.onload=function(){ ctx.drawImage(i,0,0,pad.width/dpr,pad.height/dpr); }; i.src=img; }
+}
+function ptOf(e){ var r=pad.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+function updateLive(){ $('liveHash').textContent = drew?hash(pad.toDataURL()):'—'; }
+
+pad.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  try{ pad.setPointerCapture(e.pointerId); }catch(err){}
+  lastPt=ptOf(e); drew=true;
+  ctx.beginPath(); ctx.moveTo(lastPt.x,lastPt.y); ctx.lineTo(lastPt.x+0.1,lastPt.y); ctx.stroke();
+  updateLive();
+});
+pad.addEventListener('pointermove',function(e){
+  if(!lastPt) return;
+  e.preventDefault();
+  var p=ptOf(e);
+  ctx.beginPath(); ctx.moveTo(lastPt.x,lastPt.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+  lastPt=p; updateLive();
+});
+['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+  pad.addEventListener(ev,function(){ lastPt=null; });
+});
+$('clear').addEventListener('click',function(){
+  ctx.clearRect(0,0,pad.width,pad.height);
+  drew=false; updateLive();
+  var z=$('zoom'); z.getContext('2d').clearRect(0,0,z.width,z.height);
+  $('zoomCap').textContent='Draw a curve, then zoom';
+});
+$('zoomBtn').addEventListener('click',function(){
+  var z=$('zoom'), zr=z.getBoundingClientRect();
+  z.width=Math.round(zr.width*dpr); z.height=Math.round(zr.height*dpr);
+  var zc=z.getContext('2d');
+  zc.imageSmoothingEnabled=false;
+  zc.clearRect(0,0,z.width,z.height);
+  if(!drew){ $('zoomCap').textContent='Draw something first'; return; }
+  var src=ctx.getImageData(0,0,pad.width,pad.height);
+  var found=null;
+  for(var y=0;y<pad.height-24&&!found;y+=8){
+    for(var x=0;x<pad.width-24;x+=8){
+      var i=(y*pad.width+x)*4;
+      if(src.data[i+3]>40&&src.data[i+3]<250){ found={x:x,y:y}; break; }
+    }
+  }
+  if(!found) found={x:Math.round(pad.width/2),y:Math.round(pad.height/2)};
+  var side=18;
+  var sx=Math.max(0,found.x-side/2), sy=Math.max(0,found.y-side/2);
+  zc.drawImage(pad,sx,sy,side,side,0,0,z.width,z.height);
+  var patch=ctx.getImageData(sx,sy,side,side).data, partials=[];
+  for(var k=3;k<patch.length;k+=4){ if(patch[k]>0&&patch[k]<255) partials.push(patch[k]); }
+  $('zoomCap').textContent = partials.length
+    ? partials.length+' half-lit pixels here — alpha '+partials.slice(0,5).join(', ')+'. Another phone rounds these differently.'
+    : 'Zoomed 18 pixels wide. Draw a diagonal for softer edges.';
+});
+
+var runCount=0, firstHash=null, allSame=true;
+$('runProbe').addEventListener('click',function(){
+  var h=drawProbe();
+  runCount++;
+  if(firstHash===null) firstHash=h;
+  if(h!==firstHash) allSame=false;
+  $('probeHash').textContent=h;
+  var row=document.createElement('div');
+  row.className='run';
+  row.innerHTML='<span>Run '+runCount+'</span><span class="h">'+h+'</span>';
+  $('runs').appendChild(row);
+  if(runCount>=3){
+    var v=$('verdict');
+    v.style.display='block';
+    v.className=allSame?'note warn':'note good';
+    v.innerHTML=allSame
+      ? 'Identical every run. <b>'+h+'</b> is this phone, and it will still be this phone next week. No cookie involved.'
+      : 'The number moved between runs — your browser is injecting noise into canvas reads. That protection is working.';
+  }
+});
+
+/* ============================ score ============================ */
+function score(){
+  var sig=SIGNALS.slice();
+  if(SIG.canvas!=='blocked') sig.push({name:'Canvas signature',bits:8});
+  if(/^[0-9A-F]{8}$/.test(SIG.audio)) sig.push({name:'Audio signature',bits:5});
+  if(SIG.glRenderer!=='blocked'&&SIG.glRenderer!=='masked') sig.push({name:'Graphics chip',bits:6});
+  if(SIG.fonts) sig.push({name:'Font set',bits:3});
+  if(SIG.rects!=='blocked') sig.push({name:'Layout metrics',bits:1.5});
+  if(SIG.math!=='blocked') sig.push({name:'Float rounding',bits:1});
+
+  var seen={}, uniq=[];
+  sig.forEach(function(x){ if(!seen[x.name]){ seen[x.name]=1; uniq.push(x); } });
+  uniq.sort(function(a,b){ return b.bits-a.bits; });
+
+  var bits=uniq.reduce(function(a,x){ return a+x.bits; },0);
+  var oneIn=Math.pow(2,bits);
+  var label = oneIn>1e12 ? (oneIn/1e12).toFixed(0)+' trillion'
+            : oneIn>1e9 ? (oneIn/1e9).toFixed(0)+' billion'
+            : oneIn>1e6 ? (oneIn/1e6).toFixed(0)+' million'
+            : oneIn>1e3 ? (oneIn/1e3).toFixed(0)+' thousand'
+            : Math.round(oneIn);
+  $('uniqScore').textContent='1 in '+label;
+  $('uniqCap').textContent='Rough odds another phone matches all '+bits.toFixed(1)+
+    ' bits of signal on this page. Every human alive fits in 33 bits.';
+  $('uniqBar').style.width=Math.min(100,(bits/45)*100)+'%';
+
+  rows($('topSignals'), uniq.slice(0,9).map(function(x){
+    return {k:x.name, v:'', bits:x.bits, flag:x.bits>=5};
+  }));
+
+  REPORT.entropy_bits=Number(bits.toFixed(1));
+  REPORT.one_in=label;
+  REPORT.signals=uniq;
+}
+
+/* ============================ report ============================ */
+$('buildReport').addEventListener('click',function(){
+  score();
+  $('reportOut').value=JSON.stringify(REPORT,null,2);
+  $('copyStatus').textContent='Built '+new Date().toLocaleTimeString();
+});
+$('copyReport').addEventListener('click',function(){
+  var ta=$('reportOut');
+  if(!ta.value){ $('copyStatus').textContent='Build it first'; return; }
+  ta.focus(); ta.select();
+  var ok=false;
+  try{ ok=document.execCommand('copy'); }catch(e){}
+  if(!ok && navigator.clipboard){
+    navigator.clipboard.writeText(ta.value).then(function(){ $('copyStatus').textContent='Copied'; })
+      .catch(function(){ $('copyStatus').textContent='Select the text and copy manually'; });
+  }else{
+    $('copyStatus').textContent = ok?'Copied':'Select the text and copy manually';
+  }
+});
+
+window.addEventListener('resize',resizePadKeep);
+
+})();
+</script>
+</body>
+</html>
