@@ -1,1636 +1,776 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>墨腕 · SUMI ARM</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>TRAILS</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
-  :root{
-    --washi:#E9E2D2;
-    --washi-d:#DCD3BF;
-    --washi-l:#F2EDE1;
-    --sumi:#22201C;
-    --sumi-2:#4A453D;
-    --sumi-3:#7C756A;
-    --shu:#B0402E;
-    --ai:#2E4A6B;
-    --kin:#9A7B3F;
-    --line:#C4B9A2;
-  }
-  html,body{height:100dvh;background:var(--washi);overflow:hidden;
-    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",-apple-system,sans-serif}
-  .min{font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC",serif}
-  #shell{display:flex;flex-direction:column;height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
-  #stage{flex:1 1 0;min-height:0;position:relative;touch-action:none;overflow:hidden}
-  #view{display:block;width:100%;height:100%;touch-action:none}
+:root{
+  --ink:#0B0E14; --ink2:#12161F; --ink3:#1A202C; --rule:#252C3A;
+  --bone:#D8D2C4; --dim:#7C8291; --amber:#E8A33D; --teal:#4C7A78; --rust:#C4553D;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --deckH:0px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--ink);
+  color:var(--bone);font:11px/1.4 var(--mono);-webkit-text-size-adjust:100%}
+#view{position:fixed;top:0;left:0;right:0;bottom:0;display:block;touch-action:none}
 
-  #hud{position:absolute;top:10px;left:12px;pointer-events:none;
-    font-size:.66rem;letter-spacing:.08em;line-height:1.85;color:var(--sumi-2)}
-  #hud .k{font-family:"Hiragino Mincho ProN",serif;color:var(--sumi-3);margin-right:3px}
-  .row{display:flex;gap:11px}
-  .tx{color:var(--ai)} .ty{color:var(--shu)} .tz{color:var(--sumi)}
-  #camHud{position:absolute;top:10px;right:12px;pointer-events:none;text-align:right;
-    font-size:.6rem;letter-spacing:.08em;line-height:1.8;color:var(--sumi-3)}
-  #dnaHud{position:absolute;bottom:10px;left:12px;pointer-events:none;
-    font-size:.58rem;letter-spacing:.09em;line-height:1.7;color:var(--sumi-3)}
+/* HUD sliver */
+#hud{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;padding:4px 10px;
+  font-size:10px;letter-spacing:.06em;color:var(--dim);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;pointer-events:none;background:linear-gradient(rgba(11,14,20,.75),rgba(11,14,20,0))}
+#hud b{color:var(--bone);font-weight:600}
+#hud .k{color:var(--amber)}
 
-  /* ── drawer ───────────────────────────────────────── */
-  #panel{flex:0 0 auto;background:linear-gradient(180deg,var(--washi-l),var(--washi));
-    border-top:1px solid var(--line);display:flex;flex-direction:column}
-  #handle{display:flex;align-items:center;gap:7px;padding:7px 11px;cursor:pointer}
-  #grip{width:26px;height:3px;border-radius:2px;background:var(--sumi-3);opacity:.5;flex:none;
-    transition:transform .18s ease}
-  #panel.collapsed #grip{transform:rotate(180deg)}
-  .tab{font-family:"Hiragino Sans",sans-serif;font-size:.62rem;letter-spacing:.16em;
-    padding:3px 9px;border-radius:2px;color:var(--sumi-3);border:1px solid transparent;cursor:pointer}
-  .tab i{font-family:"Hiragino Mincho ProN",serif;font-style:normal;font-size:.8rem;
-    opacity:.55;margin-right:4px;letter-spacing:0}
-  .tab.on{color:var(--sumi);border-color:var(--line);background:var(--washi-l)}
-  .sp{flex:1}
-  #panes{padding:0 11px 11px;display:flex;flex-direction:column;gap:7px;
-    max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  #panel.collapsed #panes{display:none}
-  .pane{display:none;flex-direction:column;gap:7px}
-  .pane.on{display:flex}
+/* scene layer: tiny button row sitting above the deck */
+#scene{position:fixed;left:0;right:0;bottom:calc(var(--deckH) + env(safe-area-inset-bottom,0px));
+  display:flex;align-items:center;gap:6px;padding:5px 8px 5px 34px;z-index:5}
+.sb{background:rgba(18,22,31,.88);color:var(--bone);border:1px solid var(--rule);border-radius:4px;
+  font:600 10px var(--mono);letter-spacing:.08em;padding:5px 8px;min-width:30px}
+.sb.on{border-color:var(--amber);color:var(--amber)}
+#scrub{flex:1;min-width:40px}
+#tcode{font-size:10px;color:var(--dim);min-width:74px;text-align:right}
 
-  .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .btn{background:var(--washi-l);border:1px solid var(--line);color:var(--sumi-2);
-    font-family:"Hiragino Mincho ProN",serif;font-size:.74rem;letter-spacing:.1em;
-    padding:5px 9px;border-radius:2px;cursor:pointer;white-space:nowrap;transition:.12s ease}
-  .btn{font-family:"Hiragino Sans",-apple-system,sans-serif;font-size:.66rem;letter-spacing:.13em}
-  .btn i{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-style:normal;
-    font-size:.82rem;opacity:.5;margin-right:5px;letter-spacing:0}
-  .btn.on i{opacity:.85}
-  .btn:active{transform:scale(.97)}
-  .btn.on{background:var(--sumi);color:var(--washi-l);border-color:var(--sumi)}
-  .btn.shu{border-color:var(--shu);color:var(--shu)}
-  .btn.shu.on{background:var(--shu);color:var(--washi-l)}
-  .btn:disabled{opacity:.35}
-  .chk{display:inline-flex;align-items:center;gap:5px;font-size:.62rem;color:var(--sumi-2);
-    border:1px solid var(--line);background:var(--washi-l);padding:4px 8px;border-radius:2px;cursor:pointer}
-  .chk input{width:13px;height:13px;accent-color:var(--shu)}
-  .mini{display:inline-flex;align-items:center;gap:5px;font-size:.6rem;color:var(--sumi-2)}
-  .mini b{font-weight:600;font-size:.55rem;letter-spacing:.1em;color:var(--sumi-2);
-    font-family:"Hiragino Sans",sans-serif}
-  .mini u{font-family:"Hiragino Mincho ProN",serif;text-decoration:none;font-size:.72rem;
-    opacity:.45;margin-right:3px}
-  .mini input[type=range]{width:62px;height:20px}
-  #trStat,#splatStat{font-size:.58rem;color:var(--sumi-3);letter-spacing:.06em;white-space:nowrap}
+/* left pull-tab */
+#tab{position:fixed;left:0;bottom:calc(var(--deckH) + env(safe-area-inset-bottom,0px) + 5px);z-index:6;
+  width:26px;height:28px;border:1px solid var(--rule);border-left:none;border-radius:0 5px 5px 0;
+  background:rgba(18,22,31,.92);color:var(--amber);font:700 12px var(--mono);padding:0}
 
-  .seg{display:grid;grid-template-columns:44px 1fr 1fr 1fr 34px;align-items:center;gap:7px;padding:4px 0}
-  .seg+.seg{border-top:1px solid var(--line)}
-  .lk{background:var(--washi-l);border:1px solid var(--line);border-radius:2px;cursor:pointer;
-    font-family:"Hiragino Sans",sans-serif;font-size:.56rem;letter-spacing:.1em;
-    padding:5px 0;text-align:center;color:var(--sumi-2)}
-  .lk.on{background:var(--sumi);color:var(--washi-l);border-color:var(--sumi)}
-  .lval{text-align:right;font-size:.62rem;color:var(--sumi-2);font-variant-numeric:tabular-nums}
-  .sw{border-radius:2px;border:1px solid transparent}
-  .sw.sel{border-color:var(--shu);background:rgba(176,64,46,.09)}
-  .seg.locked .sw{opacity:.3;pointer-events:none}
+/* deck */
+#deck{position:fixed;left:0;right:0;bottom:0;z-index:4;background:rgba(14,17,24,.96);
+  border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px);
+  max-height:34vh;display:flex;flex-direction:column}
+#deck.closed{display:none}
+#tabs{display:flex;border-bottom:1px solid var(--rule);flex:none}
+#tabs button{flex:1;background:none;border:none;color:var(--dim);font:600 10px var(--mono);
+  letter-spacing:.14em;padding:7px 0}
+#tabs button.on{color:var(--amber);box-shadow:inset 0 -2px 0 var(--amber)}
+#body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 8px;flex:1}
+.pane{display:none}.pane.on{display:block}
+.row{display:flex;align-items:center;gap:8px;min-height:26px}
+.row label{flex:none;width:76px;color:var(--dim);font-size:10px;letter-spacing:.08em}
+.row input[type=range]{flex:1}
+.row .val{width:44px;text-align:right;color:var(--bone);font-size:10px}
+.row select{flex:1;background:var(--ink3);color:var(--bone);border:1px solid var(--rule);
+  border-radius:3px;font:10px var(--mono);padding:3px 4px;max-width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.btn{background:var(--ink3);color:var(--bone);border:1px solid var(--rule);border-radius:3px;
+  font:600 10px var(--mono);letter-spacing:.08em;padding:5px 8px}
+.btn.on{border-color:var(--teal);color:#9cc4c1}
+.note{color:var(--dim);font-size:10px;margin:4px 0;line-height:1.45}
+.note b{color:var(--bone)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:18px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+  background:var(--bone);margin-top:-5px;border:none}
+.list{margin:2px 0 6px;padding:0;list-style:none}
+.list li{display:flex;gap:6px;padding:2px 0;border-bottom:1px dotted var(--rule);font-size:10px}
+.list li span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list li span:last-child{color:var(--amber)}
+h4{margin:8px 0 2px;font-size:9px;letter-spacing:.2em;color:var(--teal);font-weight:600}
+input[type=file]{display:none}
 
-  #outWrap{display:none;position:fixed;inset:0;z-index:60;flex-direction:column;
-    align-items:center;justify-content:center;background:rgba(34,32,28,.86);padding:16px}
-  #outWrap img{display:block;max-width:94vw;max-height:74dvh;object-fit:contain;
-    background:var(--washi);border:1px solid var(--line)}
-  #outWrap .hint{margin-top:9px;font-size:.56rem;letter-spacing:.12em;color:var(--washi-d);
-    opacity:.75;text-align:center}
-  #outWrap .btn{margin-top:10px;background:var(--shu);color:var(--washi-l);border-color:var(--shu)}
-  input[type=range]{-webkit-appearance:none;width:100%;height:22px;background:transparent}
-  input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--line)}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:11px;width:11px;
-    border-radius:50%;margin-top:-5px;background:currentColor;border:none}
-  .c1 input{color:var(--ai)} .c2 input{color:var(--shu)} .c3 input{color:var(--sumi)}
-  .mini input[type=range]{color:var(--sumi-2)}
-  #stage.kinetic-active::after{content:'';position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(circle at 50% 50%,transparent 0,transparent 48%,rgba(176,64,46,.018) 100%);
-    mix-blend-mode:multiply}
-  .seg.locked .lk{box-shadow:0 0 0 1px rgba(176,64,46,.16),0 0 10px rgba(176,64,46,.10)}
+/* snapshot overlay */
+#snap{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:rgba(5,7,10,.94);
+  display:none;align-items:center;justify-content:center;flex-direction:column}
+#snap img{max-width:94vw;max-height:84vh;-webkit-user-select:auto;user-select:auto;
+  -webkit-touch-callout:default;border:1px solid var(--rule)}
+#snap div{color:var(--dim);font-size:10px;margin-top:8px;letter-spacing:.1em}
+#err{position:fixed;top:24px;left:8px;right:8px;z-index:30;color:var(--rust);font-size:10px;
+  white-space:pre-wrap;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="shell">
-  <div id="stage">
-    <canvas id="view"></canvas>
-    <div id="hud">
-      <div class="row">
-        <span class="tx" id="hx">x 0.0</span><span class="ty" id="hy">y 0.0</span><span class="tz" id="hz">z 0.0</span>
-      </div>
-      <div class="row" style="font-size:.6rem">
-        <span id="ha1">1 --</span><span id="ha2">2 --</span><span id="ha3">3 --</span>
-      </div>
-      <div class="row" id="lenHud" style="font-size:.58rem"></div>
-    </div>
-    <div id="camHud"></div>
-    <div id="dnaHud"></div>
+<canvas id="view"></canvas>
+<div id="hud">TRAILS <span class="k">軌跡</span> · loading…</div>
+
+<div id="scene">
+  <button class="sb" id="bPlay" title="Play / pause">▶</button>
+  <button class="sb" id="bRestart" title="Back to start">⟲</button>
+  <input type="range" id="scrub" min="0" max="1000" value="1000">
+  <span id="tcode">--:--</span>
+  <button class="sb" id="bView" title="Top / 3D view">TOP</button>
+  <button class="sb" id="bSnap" title="Snapshot">SNAP</button>
+</div>
+
+<button id="tab" title="Settings">≡</button>
+
+<div id="deck">
+  <div id="tabs">
+    <button data-p="data" class="on">DATA</button>
+    <button data-p="terrain">TERRAIN</button>
+    <button data-p="play">PLAY</button>
+    <button data-p="stats">STATS</button>
   </div>
-
-  <div id="panel">
-    <div id="handle">
-      <div id="grip"></div>
-      <span class="tab on" data-pane="arm"><i>腕</i>ARM</span>
-      <span class="tab" data-pane="sumi"><i>墨</i>INK</span>
-      <span class="tab" data-pane="view"><i>視</i>VIEW</span>
-      <div class="sp"></div>
-      <button class="btn" id="btnAnim"><i>動</i>ANIMATE</button>
-      <button class="btn shu" id="btnTrace" disabled><i>描</i>DRAW</button>
+  <div id="body">
+    <div class="pane on" id="p-data">
+      <div class="note" id="srcNote">—</div>
+      <div class="row"><label>TOOL</label><select id="fTool"></select></div>
+      <div class="row"><label>RANGE</label><select id="fRange">
+        <option value="1">LAST 24 H</option><option value="7">LAST 7 DAYS</option>
+        <option value="30">LAST 30 DAYS</option><option value="0" selected>ALL TIME</option></select></div>
+      <div class="row"><label>SESSION</label><select id="fSess"></select></div>
+      <div class="row"><label>DEVICES</label><select id="fDev">
+        <option value="all">ALL</option><option value="touch">TOUCH ONLY</option><option value="mouse">MOUSE ONLY</option></select></div>
+      <div class="btns">
+        <button class="btn" id="bReload">RELOAD LIVE</button>
+        <button class="btn" id="bFile">LOAD FILE</button>
+        <button class="btn" id="bDemo">DEMO DATA</button>
+        <button class="btn" id="bUnder">UNDERLAY IMAGE</button>
+        <button class="btn" id="bUnderX">CLEAR UNDERLAY</button>
+      </div>
+      <input type="file" id="file" accept=".jsonl,.json,.txt,application/json,text/plain" multiple>
+      <input type="file" id="ufile" accept="image/*">
+      <div class="note">Underlay: load a screenshot of the tool so hot spots line up with its buttons and sliders.</div>
     </div>
 
-    <div id="panes">
-      <!-- ARM -->
-      <div class="pane on" id="pane-arm">
-        <div class="seg" id="sg1">
-          <button class="lk" id="lk1">LOCK</button>
-          <div class="sw c1" data-id="a1"><input type="range" id="a1" min="0" max="360" step="0.1" value="45" data-rate="1"></div>
-          <div class="sw c1" data-id="p1"><input type="range" id="p1" min="0" max="360" step="0.1" value="45" data-rate="1.618033988749895"></div>
-          <div class="sw c1" data-id="l1"><input type="range" id="l1" min="1" max="25" step="0.1" value="10" data-rate="1"></div>
-          <span class="lval" id="len1Val">10.0</span>
-        </div>
-        <div class="seg" id="sg2">
-          <button class="lk" id="lk2">LOCK</button>
-          <div class="sw c2" data-id="a2"><input type="range" id="a2" min="0" max="360" step="0.1" value="180" data-rate="1"></div>
-          <div class="sw c2" data-id="p2"><input type="range" id="p2" min="0" max="360" step="0.1" value="135" data-rate="1.618033988749895"></div>
-          <div class="sw c2" data-id="l2"><input type="range" id="l2" min="1" max="25" step="0.1" value="10" data-rate="1"></div>
-          <span class="lval" id="len2Val">10.0</span>
-        </div>
-        <div class="seg" id="sg3">
-          <button class="lk" id="lk3">LOCK</button>
-          <div class="sw c3" data-id="a3"><input type="range" id="a3" min="0" max="360" step="0.1" value="45" data-rate="1"></div>
-          <div class="sw c3" data-id="p3"><input type="range" id="p3" min="0" max="360" step="0.1" value="45" data-rate="1.618033988749895"></div>
-          <div class="sw c3" data-id="l3"><input type="range" id="l3" min="1" max="25" step="0.1" value="5" data-rate="1"></div>
-          <span class="lval" id="len3Val">5.0</span>
-        </div>
-        <div class="grp">
-          <button class="btn" id="btnDesel" style="display:none"><i>解</i>DESELECT</button>
-          <div class="sp"></div>
-          <button class="btn" id="btnUndo"><i>戻</i>UNDO</button>
-          <button class="btn" id="btnRedo"><i>進</i>REDO</button>
-        </div>
-      </div>
-
-      <!-- SUMI -->
-      <div class="pane" id="pane-sumi">
-        <div class="grp">
-          <button class="btn" id="btnLoadImg"><i>画</i>LOAD IMAGE</button>
-          <button class="btn shu" id="btnSplat"><i>沫</i>SPLATTER</button>
-          <span id="trStat">no image</span>
-        </div>
-        <div class="grp">
-          <label class="mini"><u>閾</u><b>EDGE</b><input type="range" id="trThresh" min="4" max="60" value="16"></label>
-          <label class="mini"><u>細</u><b>DETAIL</b><input type="range" id="trDetail" min="1" max="30" value="8"></label>
-          <label class="mini"><u>滑</u><b>SMOOTH</b><input type="range" id="trSmooth" min="0" max="4" value="2"></label>
-          <label class="mini"><u>微</u><b>SUBPIXEL</b><input type="range" id="trSubpx" min="0" max="100" value="80"></label>
-          <label class="mini"><u>速</u><b>SPEED</b><input type="range" id="trSpeed" min="2" max="80" value="22"></label>
-        </div>
-        <div class="grp">
-          <label class="mini"><u>沫</u><b>SPLATS</b><input type="range" id="spDensity" min="0" max="300" value="110"></label>
-          <label class="mini"><u>滴</u><b>DRIP</b><input type="range" id="spDrip" min="0" max="10" value="4"></label>
-          <label class="mini"><u>勢</u><b>FORCE</b><input type="range" id="spVel" min="20" max="200" value="100"></label>
-          <span id="splatStat"></span>
-        </div>
-        <div class="grp">
-          <button class="btn shu on" id="btnWeight"><i>筆</i>BRUSH WEIGHT</button>
-          <label class="mini"><u>墨</u><b>LOAD</b>
-            <input type="range" id="spLoad" min="10" max="300" value="100" style="width:74px"></label>
-        </div>
-        <div class="grp">
-          <label class="mini" style="flex:1"><u>寸</u><b>SCALE</b>
-            <input type="range" id="trSize" min="20" max="140" value="85" style="width:130px"></label>
-          <span id="sizeStat">85%</span>
-        </div>
-      </div>
-
-      <!-- VIEW -->
-      <div class="pane" id="pane-view">
-        <div class="grp">
-          <button class="btn" id="btnGhost"><i>影</i>GHOST</button>
-          <button class="btn on" id="btnFade"><i>淡</i>FADE</button>
-          <button class="btn" id="btnInk"><i>墨</i>INK</button>
-          <button class="btn" id="btnGrid"><i>格</i>GRID</button>
-          <button class="btn" id="btnClearTraces"><i>消</i>CLEAR</button>
-        </div>
-        <div class="grp">
-          <label class="mini" style="flex:1"><u>腕</u><b>ARM</b>
-            <input type="range" id="armAlpha" min="0" max="100" value="100" style="width:110px"></label>
-          <span id="armStat">100%</span>
-          <button class="btn shu" id="btnCapture"><i>写</i>CAPTURE</button>
-          <label class="mini"><u>解</u><b>RES</b>
-            <input type="range" id="capRes" min="1" max="4" step="1" value="2" style="width:52px"></label>
-        </div>
-        <div class="grp">
-          <button class="btn" id="camIso"><i>等</i>ISO</button>
-          <button class="btn" id="camTop"><i>上</i>TOP</button>
-          <button class="btn" id="camFront"><i>前</i>FRONT</button>
-          <button class="btn" id="camSide"><i>横</i>SIDE</button>
-          <button class="btn" id="camFit"><i>収</i>FIT</button>
-          <button class="btn" id="camReset"><i>初</i>RESET</button>
-        </div>
-        <div class="grp">
-          <button class="btn" id="btnFX">±X</button>
-          <button class="btn" id="btnFY">±Y</button>
-          <button class="btn" id="btnFZ">±Z</button>
-          <button class="btn" id="btnSavePreset"><i>保</i>SAVE</button>
-          <button class="btn" id="btnLoadPreset"><i>読</i>LOAD</button>
-        </div>
-        <div class="grp">
-          <label class="chk"><input type="checkbox" id="autoGhostLock">Auto-ghost on lock</label>
-          <label class="chk"><input type="checkbox" id="infiniteTrail" checked>Infinite trail</label>
-          <label class="chk"><input type="checkbox" id="showHanko" checked>Hanko stamp</label>
-        </div>
-      </div>
+    <div class="pane" id="p-terrain">
+      <div class="row"><label>RENDER</label><select id="cRender">
+        <option value="solid" selected>SOLID</option><option value="wire">WIRE</option><option value="points">POINTS</option></select></div>
+      <div class="row"><label>GRID</label><input type="range" id="cGrid" min="24" max="160" step="4" value="88"><span class="val" id="vGrid"></span></div>
+      <div class="row"><label>BLUR</label><input type="range" id="cBlur" min="0" max="8" step="0.5" value="2"><span class="val" id="vBlur"></span></div>
+      <div class="row"><label>HEIGHT</label><input type="range" id="cHeight" min="0" max="8" step="0.1" value="2.6"><span class="val" id="vHeight"></span></div>
+      <div class="row"><label>CURVE</label><select id="cCurve">
+        <option value="lin">LINEAR</option><option value="sqrt" selected>SQRT</option><option value="log">LOG</option></select></div>
+      <div class="row"><label>DRAG WT</label><input type="range" id="cMove" min="0" max="1" step="0.05" value="0.25"><span class="val" id="vMove"></span></div>
+      <div class="row"><label>CTRL WT</label><input type="range" id="cCtrl" min="0" max="4" step="0.1" value="1.5"><span class="val" id="vCtrl"></span></div>
+      <div class="row"><label>UNDERLAY</label><input type="range" id="cUnder" min="0" max="1" step="0.05" value="0.7"><span class="val" id="vUnder"></span></div>
+      <div class="row"><label>CAMERA</label><select id="cCam">
+        <option value="orbit" selected>ORBIT</option><option value="track">TRACKBALL</option></select></div>
+      <div class="row"><label>FRAME</label><select id="cFrame">
+        <option value="1" selected>SCREEN OUTLINE ON</option><option value="0">OFF</option></select></div>
     </div>
+
+    <div class="pane" id="p-play">
+      <div class="row"><label>MODE</label><select id="cMode">
+        <option value="stack" selected>STACKED (all start together)</option>
+        <option value="cal">CALENDAR (real order)</option></select></div>
+      <div class="row"><label>SPEED</label><input type="range" id="cSpeed" min="0" max="100" step="1" value="45"><span class="val" id="vSpeed"></span></div>
+      <div class="row"><label>GAP CAP</label><input type="range" id="cGap" min="0.5" max="60" step="0.5" value="4"><span class="val" id="vGap"></span></div>
+      <div class="row"><label>TRAIL</label><input type="range" id="cTrail" min="0" max="4" step="0.1" value="1.2"><span class="val" id="vTrail"></span></div>
+      <div class="row"><label>GHOSTS</label><select id="cGhost">
+        <option value="1" selected>ON</option><option value="0">OFF</option></select></div>
+      <div class="row"><label>LOOP</label><select id="cLoop">
+        <option value="0" selected>OFF</option><option value="1">ON</option></select></div>
+      <div class="note"><b>STACKED</b> lines every visit up at its own start, so you see what people do in their first seconds. <b>CALENDAR</b> plays visits in real order; GAP CAP squeezes idle stretches (seconds).</div>
+    </div>
+
+    <div class="pane" id="p-stats"><div id="stats" class="note">—</div></div>
   </div>
 </div>
-<div id="outWrap">
-  <img id="outimg" alt="artwork capture">
-  <div class="hint">LONG-PRESS IMAGE TO SAVE &middot; TAP BACKGROUND TO CLOSE</div>
-  <button class="btn" id="dlCapture">DOWNLOAD PNG</button>
-</div>
-<input type="file" id="imgInput" accept="image/*" style="display:none">
 
+<div id="snap"><img id="snapImg" alt="snapshot"><div>LONG-PRESS TO SAVE · TAP TO CLOSE</div></div>
+<div id="err"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(function(){
-  'use strict';
-  if(location.search.indexOf('debug')!==-1){
-    const s=document.createElement('script');
-    s.src='https://cdn.jsdelivr.net/npm/eruda';
-    s.onload=()=>{ if(window.eruda) window.eruda.init(); };
-    document.head.appendChild(s);
+"use strict";
+const BUILD = "TRAILS·1";
+const $ = id => document.getElementById(id);
+window.addEventListener("error", e => { $("err").textContent = "ERR: " + (e.message || e) + " @" + (e.lineno || ""); });
+
+/* ───────────── state ───────────── */
+const S = {
+  sessions: [],          // all loaded sessions
+  view: [],              // filtered sessions
+  src: "none",
+  tl: [],                // timeline events {T,x,y,w,k,si}
+  perSess: [],           // per filtered session: events with T
+  dur: 1, head: 1, playing: false, lastFrame: 0,
+  cols: 88, rows: 190, aspect: 0.46,
+  raw: null, heat: null, full: null, fullMax: 1, accIdx: 0,
+  under: null, underPix: null,
+  dirty: true, geomDirty: true, topView: false,
+};
+const WORLD_H = 10;
+
+/* ───────────── three setup ───────────── */
+if (!window.THREE) { $("err").textContent = "three.js didn't load (offline?). Reload with a connection."; throw new Error("no THREE"); }
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setClearColor(0x0B0E14, 1);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0B0E14, 26, 60);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 200);
+const amb = new THREE.AmbientLight(0xffffff, 0.55); scene.add(amb);
+const sun = new THREE.DirectionalLight(0xfff2dc, 0.75); sun.position.set(-6, 14, 8); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x6f98a8, 0.35); rim.position.set(8, 6, -10); scene.add(rim);
+
+let geom = null, mesh = null, pts = null, frame = null;
+const matSolid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const matWire  = new THREE.MeshBasicMaterial({ vertexColors: true, wireframe: true });
+const matPts   = new THREE.PointsMaterial({ vertexColors: true, size: 0.07, sizeAttenuation: true });
+
+// ghost heads + trails
+function dotTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.35, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const MAXG = 256, MAXSEG = 6000;
+const gHeadGeo = new THREE.BufferGeometry();
+gHeadGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAXG * 3), 3));
+gHeadGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAXG * 3), 3));
+const gHeads = new THREE.Points(gHeadGeo, new THREE.PointsMaterial({ size: 0.55, map: dotTexture(), vertexColors: true,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+gHeads.frustumCulled = false; scene.add(gHeads);
+const gTrailGeo = new THREE.BufferGeometry();
+gTrailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAXSEG * 6), 3));
+gTrailGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAXSEG * 6), 3));
+const gTrails = new THREE.LineSegments(gTrailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .85, depthWrite: false }));
+gTrails.frustumCulled = false; scene.add(gTrails);
+
+/* ───────────── camera (orbit / trackball, no inertia) ───────────── */
+const cam = { target: new THREE.Vector3(0, 0, 0), theta: 0.0, phi: 0.95, r: 15, mode: "orbit" };
+function placeCamera() {
+  if (cam.mode === "orbit") {
+    cam.phi = Math.max(0.02, Math.min(Math.PI / 2 - 0.02, cam.phi));
+    const sp = Math.sin(cam.phi);
+    camera.position.set(cam.target.x + cam.r * sp * Math.sin(cam.theta),
+                        cam.target.y + cam.r * Math.cos(cam.phi),
+                        cam.target.z + cam.r * sp * Math.cos(cam.theta));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(cam.target);
+  } else {
+    const off = camera.position.clone().sub(cam.target).setLength(cam.r);
+    camera.position.copy(cam.target).add(off);
+    camera.lookAt(cam.target);
   }
-  function gid(id){ return document.getElementById(id); }
-
-  const ANIM_SPEED_ROT=90, ANIM_SPEED_LEN=3.5;
-  const FOV_DEG=55, NEAR=0.25, DIST_MIN=3, DIST_MAX=900;
-  const ORBIT_RATE=0.32, ELEV_LIMIT=89.5, WHEEL_RATE=0.0016;
-  const TRAIL_CAP=300, TRAIL_SOFT_CAP=6000, TRAIL_INK_CAP=120000;
-  const FADE_BANDS=7;
-  const TRACE_MAX_DIM=320, TRACE_SAMPLE=0.10, TRAVEL_MULT=2.5;
-  const PHI=1.618033988749895;
-
-  const SPLAT={ CHANCE:0.8, VEL:[12,30], DRIP_COUNT:20, GRAV:0.18, SPREAD:3.0,
-                EDGE_CUT:150, R_MIN:0.5, R_MAX:3.0 };
-
-  const COL={ s1:'#2E4A6B', s2:'#B0402E', s3:'#26241F', ink:'#22201C',
-              paper:'#E9E2D2', paper2:'#DFD7C4', line:'#C4B9A2', shu:'#B0402E',
-              base:'#7C756A', kin:'#9A7B3F' };
-
-  function rateOf(inp){ const r=parseFloat(inp.dataset.rate); return (isFinite(r)&&r!==0)?r:1; }
-
-  const canvas=gid('view'), ctx=canvas.getContext('2d'), stage=gid('stage');
-  let DC=ctx;
-  const sliders={ a1:gid('a1'),p1:gid('p1'),l1:gid('l1'),
-                  a2:gid('a2'),p2:gid('p2'),l2:gid('l2'),
-                  a3:gid('a3'),p3:gid('p3'),l3:gid('l3') };
-  const lockBtns={1:gid('lk1'),2:gid('lk2'),3:gid('lk3')};
-  const segDivs={1:gid('sg1'),2:gid('sg2'),3:gid('sg3')};
-  const lenSpans={1:gid('len1Val'),2:gid('len2Val'),3:gid('len3Val')};
-  const hudLen=gid('lenHud'), camHud=gid('camHud'), dnaHud=gid('dnaHud');
-  const trStat=gid('trStat'), splatStat=gid('splatStat');
-
-  let traces={x1:[],y1:[],z1:[],x2:[],y2:[],z2:[],x3:[],y3:[],z3:[],wt:[]};
-  let deposits=[];
-  let locks={1:false,2:false,3:false}, lockedPos={1:null,2:null,3:null};
-  let constraintEchoes=[];
-  let fadeMode=true, inkMode=false, tipOnly=false;
-  let ghostSnap=null, flip={x:1,y:1,z:1};
-  let showGrid=false, infiniteTrail=true, autoGhostOnLock=false, showHanko=true;
-  let splatOn=true;
-  let armAlpha=1;
-  let weightMode=true;
-  let brushLoad=1, curWeight=1, skipThresh=0;
-  const cam={az:45,el:28,dist:55,target:{x:0,y:0,z:0}};
-  let W=0,H=0,DPR=1,dirty=true;
-  function markDirty(){ dirty=true; }
-  let camVersion=0;
-  function markCam(){ camVersion++; dirty=true; }
-
-  let undoStack=[],redoStack=[],ignoreHistory=false;
-  const MAX_HISTORY=80;
-  function captureState(){
-    return { a1:sliders.a1.value,p1:sliders.p1.value,l1:sliders.l1.value,
-             a2:sliders.a2.value,p2:sliders.p2.value,l2:sliders.l2.value,
-             a3:sliders.a3.value,p3:sliders.p3.value,l3:sliders.l3.value,
-             flipX:flip.x,flipY:flip.y,flipZ:flip.z,fade:fadeMode };
+  S.dirty = true;
+}
+function resetCamera(top) {
+  cam.target.set(0, 0, 0);
+  const half = Math.tan(camera.fov * Math.PI / 360);        // fit the screen-shaped terrain in view
+  const fit = Math.max(WORLD_H / 2, worldW() / 2 / camera.aspect) / half;
+  cam.r = fit * (top ? 1.18 : 1.3) + 1.5;
+  cam.theta = 0; cam.phi = top ? 0.02 : 0.95;
+  if (cam.mode === "track") {
+    const sp = Math.sin(cam.phi);
+    camera.position.set(0, cam.r * Math.cos(cam.phi), cam.r * sp);
+    camera.up.set(0, 1, 0);
+    if (top) camera.up.set(0, 0, -1);
   }
-  function pushState(){
-    if(ignoreHistory) return;
-    undoStack.push(captureState());
-    if(undoStack.length>MAX_HISTORY) undoStack.shift();
-    redoStack=[];
+  placeCamera();
+}
+function trackRotate(dx, dy) {
+  const off = camera.position.clone().sub(cam.target);
+  const right = new THREE.Vector3().crossVectors(camera.up, off).normalize();
+  const upv = camera.up.clone().normalize();
+  const q = new THREE.Quaternion().setFromAxisAngle(upv, -dx * 0.008)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(right, -dy * 0.008));
+  off.applyQuaternion(q); camera.up.applyQuaternion(q);
+  camera.position.copy(cam.target).add(off);
+  camera.lookAt(cam.target); S.dirty = true;
+}
+function pan(dx, dy) {
+  const s = cam.r * 0.0016;
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+  const d = right.multiplyScalar(-dx * s).add(up.multiplyScalar(dy * s));
+  cam.target.add(d);
+  if (cam.mode === "track") camera.position.add(d);
+  placeCamera();
+}
+const ptrs = new Map(); let pinch0 = 0, mid0 = null;
+canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); mid0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; } });
+canvas.addEventListener("pointermove", e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 1) {
+    if (cam.mode === "orbit") { cam.theta -= dx * 0.008; cam.phi -= dy * 0.008; placeCamera(); }
+    else trackRotate(dx, dy);
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (pinch0 > 0 && d > 0) { cam.r = Math.max(2, Math.min(80, cam.r * pinch0 / d)); }
+    pan(m.x - mid0.x, m.y - mid0.y);
+    pinch0 = d; mid0 = m;
   }
-  function applyState(st){
-    ignoreHistory=true;
-    for(const k of ['a1','p1','l1','a2','p2','l2','a3','p3','l3'])
-      if(st[k]!==undefined) sliders[k].value=st[k];
-    if(st.flipX!==undefined) flip.x=st.flipX;
-    if(st.flipY!==undefined) flip.y=st.flipY;
-    if(st.flipZ!==undefined) flip.z=st.flipZ;
-    if(st.fade!==undefined) fadeMode=st.fade;
-    if(st.cam){ cam.az=st.cam.az;cam.el=st.cam.el;cam.dist=st.cam.dist;
-                cam.target={x:st.cam.tx,y:st.cam.ty,z:st.cam.tz}; markCam(); }
-    gid('btnFX').classList.toggle('on',flip.x===-1);
-    gid('btnFY').classList.toggle('on',flip.y===-1);
-    gid('btnFZ').classList.toggle('on',flip.z===-1);
-    gid('btnFade').classList.toggle('on',fadeMode);
-    ignoreHistory=false;
-    onArmChange();
+});
+function ptrEnd(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; if (ptrs.size === 1) { const [a] = [...ptrs.values()]; mid0 = { x: a.x, y: a.y }; } }
+canvas.addEventListener("pointerup", ptrEnd); canvas.addEventListener("pointercancel", ptrEnd);
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.r = Math.max(2, Math.min(80, cam.r * Math.exp(e.deltaY * 0.001))); placeCamera(); }, { passive: false });
+
+/* ───────────── data ───────────── */
+function liveBase() {
+  const host = location.hostname || "";
+  if (!/\.github\.io$/i.test(host)) return null;
+  const owner = host.split(".")[0];
+  const seg = (location.pathname.split("/").filter(Boolean)[0]) || "";
+  const repo = seg && !/\.html?$/i.test(seg) ? seg : host;
+  return { raw: `https://raw.githubusercontent.com/${owner}/${repo}/main/data/`, rel: "data/" };
+}
+async function fetchText(url) {
+  const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status + " " + url);
+  return r.text();
+}
+async function loadLive() {
+  const lb = liveBase();
+  const bases = lb ? [lb.raw, lb.rel] : ["data/"];
+  for (const base of bases) {
+    try {
+      const idx = JSON.parse(await fetchText(base + "index.json"));
+      const names = Object.keys(idx.files || {}).sort();
+      if (!names.length) { setSource("live · no visits collected yet", []); return true; }
+      let text = "";
+      for (const n of names) text += (await fetchText(base + n)) + "\n";
+      setSource(`live · ${names.length} file${names.length > 1 ? "s" : ""}`, parseBatches(text));
+      return true;
+    } catch (e) { /* try next base */ }
   }
-  function undo(){ if(undoStack.length){ redoStack.push(captureState()); applyState(undoStack.pop()); } }
-  function redo(){ if(redoStack.length){ undoStack.push(captureState()); applyState(redoStack.pop()); } }
+  return false;
+}
+function parseBatches(text) {
+  let batches = [];
+  const t = text.trim();
+  if (t.startsWith("[")) { try { batches = JSON.parse(t); } catch (e) {} }
+  else for (const line of t.split(/\r?\n/)) { if (!line.trim()) continue; try { batches.push(JSON.parse(line)); } catch (e) {} }
+  const map = new Map();
+  for (const b of batches) {
+    if (!b || !b.s || !Array.isArray(b.e)) continue;
+    let s = map.get(b.s);
+    if (!s) { s = { sid: b.s, p: b.p || "/", w: b.w || 390, h: b.h || 844, t0: b.t0 || 0, m: b.m ? 1 : 0, ev: [], qs: new Set() }; map.set(b.s, s); }
+    if (s.qs.has(b.q)) continue; s.qs.add(b.q);
+    for (const e of b.e) if (Array.isArray(e) && e.length >= 4) s.ev.push({ t: +e[0], k: e[1], x: e[2] / 1000, y: e[3] / 1000, l: e[4] || "", v: e[5] || "" });
+  }
+  const out = [...map.values()];
+  out.forEach(s => { s.ev.sort((a, b) => a.t - b.t); s.dur = s.ev.length ? s.ev[s.ev.length - 1].t : 0; delete s.qs; });
+  return out.filter(s => s.ev.length);
+}
+function setSource(label, sessions) {
+  S.src = label; S.sessions = sessions;
+  buildToolList(); applyFilters();
+}
 
-  function getVal(id){ return parseFloat(sliders[id].value); }
-  function toRad(d){ return d*Math.PI/180; }
-  function applyFlip(p){ return {x:p.x*flip.x,y:p.y*flip.y,z:p.z*flip.z}; }
+/* demo: three made-up tools with UI zones that look like NC's layouts */
+function demoData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tools = [
+    { p: "/-sumiarm-/", canvas: [.5, .38, .3, .22], ui: [[.18, .80, "RELIEF"], [.18, .86, "INK"], [.18, .92, "BLEED"]], top: [[.12, .06, "SNAP"], [.3, .06, "CLEAR"]] },
+    { p: "/Zenn/", canvas: [.5, .45, .35, .3], ui: [[.5, .9, "RAKE"], [.75, .9, "STONE"]], top: [[.88, .05, "SNAP"]] },
+    { p: "/soundstuff/", canvas: [.5, .3, .25, .12], ui: [[.3, .74, "PITCH"], [.3, .8, "SPEED"], [.3, .86, "MIX"], [.3, .92, "GAIN"]], top: [[.1, .06, "PLAY"], [.25, .06, "SAVE"]] },
+  ];
+  const batches = [], now = Date.now();
+  for (let n = 0; n < 46; n++) {
+    const T = tools[(rnd() * tools.length * 1.3 | 0) % tools.length];
+    const sid = Math.random().toString(36).slice(2, 10), t0 = now - rnd() * 9 * 864e5;
+    const ev = []; let t = 300 + rnd() * 900;
+    ev.push([0, "o", 0, 0]);
+    const acts = 8 + (rnd() * 30 | 0);
+    for (let a = 0; a < acts; a++) {
+      const r = rnd();
+      if (r < .5) {                    // drag on canvas
+        let x = T.canvas[0] + (rnd() - .5) * T.canvas[2] * 2, y = T.canvas[1] + (rnd() - .5) * T.canvas[3] * 2;
+        const ang = rnd() * 6.28; let vx = Math.cos(ang) * .012, vy = Math.sin(ang) * .012;
+        ev.push([t | 0, "d", x * 1000 | 0, y * 1000 | 0]);
+        const steps = 6 + (rnd() * 30 | 0);
+        for (let i = 0; i < steps; i++) { t += 60; vx += (rnd() - .5) * .006; vy += (rnd() - .5) * .006; x = Math.min(.98, Math.max(.02, x + vx)); y = Math.min(.98, Math.max(.02, y + vy)); ev.push([t | 0, "m", x * 1000 | 0, y * 1000 | 0]); }
+        ev.push([t | 0, "u", x * 1000 | 0, y * 1000 | 0]);
+      } else if (r < .85) {            // slider
+        const u = T.ui[rnd() * T.ui.length | 0];
+        let x = .45 + (rnd() - .5) * .5, y = u[1] + (rnd() - .5) * .01;
+        ev.push([t | 0, "d", x * 1000 | 0, y * 1000 | 0]);
+        for (let i = 0; i < 5; i++) { t += 60; x += (rnd() - .5) * .08; ev.push([t | 0, "m", x * 1000 | 0, y * 1000 | 0]); }
+        ev.push([t | 0, "u", x * 1000 | 0, y * 1000 | 0]);
+        ev.push([t | 0, "c", 450, y * 1000 | 0, u[2], String(rnd() * 100 | 0)]);
+      } else {                          // top button
+        const b = T.top[rnd() * T.top.length | 0];
+        ev.push([t | 0, "d", b[0] * 1000 | 0, b[1] * 1000 | 0]); t += 90;
+        ev.push([t | 0, "u", b[0] * 1000 | 0, b[1] * 1000 | 0]);
+        ev.push([t | 0, "b", b[0] * 1000 | 0, b[1] * 1000 | 0, b[2]]);
+      }
+      t += 400 + rnd() * 2600;
+    }
+    batches.push({ v: 1, s: sid, p: T.p, w: 414, h: 896, t0, q: 0, m: rnd() < .85 ? 1 : 0, e: ev });
+  }
+  return batches.map(b => JSON.stringify(b)).join("\n");
+}
 
-  function rememberConstraintEcho(r){
-    if(!(animActive||trace)) return;
-    const now=performance.now();
-    for(let i=1;i<=2;i++){
-      if(!locks[i]||!lockedPos[i]) continue;
-      const q=i===1?{x:r.x2,y:r.y2,z:r.z2}:{x:r.x3,y:r.y3,z:r.z3};
-      const lp=lockedPos[i];
-      const d=Math.hypot(q.x-lp.x,q.y-lp.y,q.z-lp.z);
-      if(d>0.08){
-        constraintEchoes.push({joint:i,x:q.x,y:q.y,z:q.z,ttl:now+700});
+/* ───────────── filters ───────────── */
+function toolName(p) { const s = p.split("/").filter(Boolean); return s.length ? s.join("/") : "home"; }
+function buildToolList() {
+  const counts = {};
+  S.sessions.forEach(s => counts[s.p] = (counts[s.p] || 0) + 1);
+  const sel = $("fTool"), cur = sel.value;
+  sel.innerHTML = `<option value="*">ALL TOOLS (${S.sessions.length})</option>` +
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<option value="${p.replace(/"/g, "")}">${toolName(p)} (${n})</option>`).join("");
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+function fmtDate(ms) { const d = new Date(ms); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toTimeString().slice(0, 5); }
+function fmtDur(ms) { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function applyFilters(keepSession) {
+  const tool = $("fTool").value || "*", days = +$("fRange").value, dev = $("fDev").value;
+  const cut = days ? Date.now() - days * 864e5 : 0;
+  let v = S.sessions.filter(s => (tool === "*" || s.p === tool) && s.t0 >= cut &&
+    (dev === "all" || (dev === "touch" ? s.m : !s.m)));
+  // session list
+  const ss = $("fSess"), cur = ss.value;
+  ss.innerHTML = `<option value="*">ALL VISITS (${v.length})</option>` +
+    v.slice().sort((a, b) => b.t0 - a.t0).slice(0, 300).map(s => `<option value="${s.sid}">${toolName(s.p)} · ${fmtDate(s.t0)} · ${fmtDur(s.dur)}</option>`).join("");
+  if (keepSession && [...ss.options].some(o => o.value === cur)) ss.value = cur;
+  if (ss.value !== "*") v = v.filter(s => s.sid === ss.value);
+  S.view = v;
+  // grid aspect = median screen shape of the visits shown
+  const asp = v.map(s => s.w / s.h).sort((a, b) => a - b);
+  S.aspect = asp.length ? Math.max(.3, Math.min(2.4, asp[asp.length >> 1])) : 0.46;
+  buildTimeline(); rebuildAll();
+  $("srcNote").innerHTML = `Source: <b>${S.src}</b> · ${S.sessions.length} visits loaded, <b>${v.length}</b> shown.`;
+  renderStats();
+}
+
+/* ───────────── timeline ───────────── */
+function weightOf(k) {
+  if (k === "d") return 1;
+  if (k === "m") return +$("cMove").value;
+  if (k === "c" || k === "b") return +$("cCtrl").value;
+  return 0;
+}
+function buildTimeline() {
+  const mode = $("cMode").value, gap = +$("cGap").value * 1000;
+  S.perSess = [];
+  const all = [];
+  S.view.forEach((s, si) => s.ev.forEach(e => all.push({ e, si, a: s.t0 + e.t })));
+  if (mode === "stack") all.forEach(o => o.T = o.e.t);
+  else {
+    all.sort((a, b) => a.a - b.a);
+    let T = 0, prev = all.length ? all[0].a : 0;
+    all.forEach(o => { T += Math.min(gap, Math.max(0, o.a - prev)); prev = o.a; o.T = T; });
+  }
+  all.sort((a, b) => a.T - b.T);
+  S.tl = all.map(o => ({ T: o.T, x: o.e.x, y: o.e.y, k: o.e.k, si: o.si, a: o.a }));
+  S.perSess = S.view.map(() => []);
+  S.tl.forEach(ev => S.perSess[ev.si].push(ev));
+  S.dur = Math.max(1, S.tl.length ? S.tl[S.tl.length - 1].T : 1);
+  S.head = S.dur; S.playing = false; syncPlay();
+}
+
+/* ───────────── heat grid ───────────── */
+function gridSize() {
+  S.cols = +$("cGrid").value;
+  S.rows = Math.max(8, Math.round(S.cols / S.aspect));
+}
+function splat(g, x, y, w) {
+  const c = S.cols, r = S.rows;
+  const fx = Math.min(.9999, Math.max(0, x)) * (c - 1), fy = Math.min(.9999, Math.max(0, y)) * (r - 1);
+  const i = fx | 0, j = fy | 0, ax = fx - i, ay = fy - j;
+  g[j * c + i] += w * (1 - ax) * (1 - ay); g[j * c + i + 1] += w * ax * (1 - ay);
+  g[(j + 1) * c + i] += w * (1 - ax) * ay; g[(j + 1) * c + i + 1] += w * ax * ay;
+}
+function blur(src) {
+  const c = S.cols, r = S.rows, sig = +$("cBlur").value * S.cols / 88;
+  if (sig < 0.25) return src.slice();
+  const rad = Math.ceil(sig * 2.5), k = [];
+  let ks = 0; for (let i = -rad; i <= rad; i++) { const v = Math.exp(-(i * i) / (2 * sig * sig)); k.push(v); ks += v; }
+  for (let i = 0; i < k.length; i++) k[i] /= ks;
+  const tmp = new Float32Array(c * r), out = new Float32Array(c * r);
+  for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) {
+    let s = 0; for (let q = -rad; q <= rad; q++) { const ii = Math.min(c - 1, Math.max(0, i + q)); s += src[j * c + ii] * k[q + rad]; }
+    tmp[j * c + i] = s;
+  }
+  for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) {
+    let s = 0; for (let q = -rad; q <= rad; q++) { const jj = Math.min(r - 1, Math.max(0, j + q)); s += tmp[jj * c + i] * k[q + rad]; }
+    out[j * c + i] = s;
+  }
+  return out;
+}
+function rebuildAll() {
+  gridSize();
+  const full = new Float32Array(S.cols * S.rows);
+  for (const ev of S.tl) { const w = weightOf(ev.k); if (w > 0) splat(full, ev.x, ev.y, w); }
+  S.full = blur(full);
+  S.fullMax = 1e-6; for (const v of S.full) if (v > S.fullMax) S.fullMax = v;
+  S.raw = new Float32Array(S.cols * S.rows); S.accIdx = 0; S.lastAccT = 0;
+  buildGeometry(); prepUnderlay();
+  accumulateTo(S.head, true);
+}
+function accumulateTo(T, force) {
+  if (T < S.lastAccT) { S.raw.fill(0); S.accIdx = 0; }
+  while (S.accIdx < S.tl.length && S.tl[S.accIdx].T <= T) {
+    const ev = S.tl[S.accIdx++], w = weightOf(ev.k);
+    if (w > 0) splat(S.raw, ev.x, ev.y, w);
+  }
+  S.lastAccT = T;
+  const now = performance.now();
+  if (force || !S.lastHeat || now - S.lastHeat > 110) { S.heat = S.accIdx >= S.tl.length ? S.full : blur(S.raw); S.lastHeat = now; updateHeights(); }
+}
+
+/* colour ramp: deep ink → teal → bone → amber → rust */
+const RAMP = [[0, [0.10, 0.13, 0.19]], [0.18, [0.20, 0.33, 0.35]], [0.42, [0.30, 0.48, 0.47]], [0.66, [0.85, 0.82, 0.77]], [0.84, [0.91, 0.64, 0.24]], [1, [0.77, 0.33, 0.24]]];
+function ramp(t, out, o) {
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < RAMP.length; i++) if (t <= RAMP[i][0]) {
+    const [t0, a] = RAMP[i - 1], [t1, b] = RAMP[i], f = (t - t0) / (t1 - t0);
+    out[o] = a[0] + (b[0] - a[0]) * f; out[o + 1] = a[1] + (b[1] - a[1]) * f; out[o + 2] = a[2] + (b[2] - a[2]) * f; return;
+  }
+}
+function curve(v) {
+  const c = $("cCurve").value;
+  if (c === "sqrt") return Math.sqrt(v);
+  if (c === "log") return Math.log(1 + 40 * v) / Math.log(41);
+  return v;
+}
+function worldW() { return WORLD_H * S.aspect; }
+function buildGeometry() {
+  const c = S.cols, r = S.rows, W = worldW(), H = WORLD_H;
+  if (geom) geom.dispose();
+  geom = new THREE.BufferGeometry();
+  const pos = new Float32Array(c * r * 3), col = new Float32Array(c * r * 3);
+  for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) {
+    const o = (j * c + i) * 3;
+    pos[o] = (i / (c - 1) - .5) * W; pos[o + 1] = 0; pos[o + 2] = (j / (r - 1) - .5) * H;
+  }
+  const idx = [];
+  for (let j = 0; j < r - 1; j++) for (let i = 0; i < c - 1; i++) {
+    const a = j * c + i, b = a + 1, d = a + c, e = d + 1;
+    idx.push(a, d, b, b, d, e);
+  }
+  geom.setIndex(idx);
+  geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geom.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  if (mesh) scene.remove(mesh); if (pts) scene.remove(pts);
+  mesh = new THREE.Mesh(geom, matSolid); pts = new THREE.Points(geom, matPts);
+  scene.add(mesh); scene.add(pts);
+  setRender();
+  // screen outline + "top of screen" notch
+  if (frame) { scene.remove(frame); frame.geometry.dispose(); }
+  const fw = W / 2 + .06, fh = H / 2 + .06;
+  const fg = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-fw, 0, -fh), new THREE.Vector3(fw, 0, -fh), new THREE.Vector3(fw, 0, -fh), new THREE.Vector3(fw, 0, fh),
+    new THREE.Vector3(fw, 0, fh), new THREE.Vector3(-fw, 0, fh), new THREE.Vector3(-fw, 0, fh), new THREE.Vector3(-fw, 0, -fh),
+    new THREE.Vector3(-W * .12, 0, -fh - .25), new THREE.Vector3(W * .12, 0, -fh - .25)]);
+  frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x7C8291 }));
+  frame.visible = $("cFrame").value === "1";
+  scene.add(frame);
+  S.dirty = true;
+}
+function setRender() {
+  const m = $("cRender").value;
+  if (!mesh) return;
+  mesh.visible = m !== "points"; pts.visible = m === "points";
+  mesh.material = m === "wire" ? matWire : matSolid;
+  S.dirty = true;
+}
+function heightAt(x, y) {   // x,y 0..1 → world height (bilinear)
+  if (!S.heat) return 0;
+  const c = S.cols, r = S.rows, fx = Math.min(.9999, Math.max(0, x)) * (c - 1), fy = Math.min(.9999, Math.max(0, y)) * (r - 1);
+  const i = fx | 0, j = fy | 0, ax = fx - i, ay = fy - j, h = S.heat;
+  const v = h[j * c + i] * (1 - ax) * (1 - ay) + h[j * c + i + 1] * ax * (1 - ay) + h[(j + 1) * c + i] * (1 - ax) * ay + h[(j + 1) * c + i + 1] * ax * ay;
+  return curve(Math.min(1, v / S.fullMax)) * +$("cHeight").value;
+}
+function updateHeights() {
+  if (!geom || !S.heat) return;
+  const pos = geom.attributes.position.array, col = geom.attributes.color.array;
+  const H = +$("cHeight").value, mix = +$("cUnder").value, up = S.underPix, n = S.cols * S.rows;
+  for (let i = 0; i < n; i++) {
+    const v = curve(Math.min(1, S.heat[i] / S.fullMax));
+    pos[i * 3 + 1] = v * H;
+    ramp(v, col, i * 3);
+    if (up) {           // underlay: screenshot shows through where it's cold
+      const hot = Math.min(1, v * 2.2), k = hot + (1 - hot) * (1 - mix);
+      col[i * 3] = col[i * 3] * k + up[i * 3] * (1 - k);
+      col[i * 3 + 1] = col[i * 3 + 1] * k + up[i * 3 + 1] * (1 - k);
+      col[i * 3 + 2] = col[i * 3 + 2] * k + up[i * 3 + 2] * (1 - k);
+    }
+  }
+  geom.attributes.position.needsUpdate = true; geom.attributes.color.needsUpdate = true;
+  geom.computeVertexNormals(); geom.computeBoundingSphere();
+  S.dirty = true;
+}
+function prepUnderlay() {
+  S.underPix = null;
+  if (!S.under) return;
+  const c = document.createElement("canvas"); c.width = S.cols; c.height = S.rows;
+  const g = c.getContext("2d"); g.drawImage(S.under, 0, 0, S.cols, S.rows);
+  const d = g.getImageData(0, 0, S.cols, S.rows).data, out = new Float32Array(S.cols * S.rows * 3);
+  for (let i = 0; i < S.cols * S.rows; i++) { out[i * 3] = d[i * 4] / 255; out[i * 3 + 1] = d[i * 4 + 1] / 255; out[i * 3 + 2] = d[i * 4 + 2] / 255; }
+  S.underPix = out;
+}
+
+/* ───────────── ghosts ───────────── */
+function sessColor(si) {
+  const s = S.view[si]; let h = 0; for (const ch of s.sid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return new THREE.Color().setHSL((h % 360) / 360, .45, .66);
+}
+function lastIdx(arr, T) { let lo = 0, hi = arr.length - 1, ans = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].T <= T) { ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
+function toWorld(x, y, lift, out) { out.x = (x - .5) * worldW(); out.z = (y - .5) * WORLD_H; out.y = heightAt(x, y) + lift; return out; }
+const tmpV = new THREE.Vector3();
+function updateGhosts() {
+  const on = $("cGhost").value === "1" && S.head < S.dur && (S.playing || S.head > 0);
+  const hp = gHeadGeo.attributes.position.array, hc = gHeadGeo.attributes.color.array;
+  const tp = gTrailGeo.attributes.position.array, tc = gTrailGeo.attributes.color.array;
+  let nh = 0, ns = 0;
+  if (on) {
+    const T = S.head, trailMs = +$("cTrail").value * 1000;
+    for (let si = 0; si < S.perSess.length && nh < MAXG; si++) {
+      const arr = S.perSess[si], li = lastIdx(arr, T);
+      if (li < 0) continue;
+      const e = arr[li], age = T - e.T;
+      const live = ((e.k === "d" || e.k === "m") && age < 700) || ((e.k === "c" || e.k === "b") && age < 500);
+      if (!live) continue;
+      const col = sessColor(si);
+      toWorld(e.x, e.y, .18, tmpV);
+      hp[nh * 3] = tmpV.x; hp[nh * 3 + 1] = tmpV.y; hp[nh * 3 + 2] = tmpV.z;
+      hc[nh * 3] = col.r; hc[nh * 3 + 1] = col.g; hc[nh * 3 + 2] = col.b; nh++;
+      // trail back through this stroke
+      let k = li;
+      while (k > 0 && ns < MAXSEG && trailMs > 0) {
+        const a = arr[k], b = arr[k - 1];
+        if (T - b.T > trailMs || a.k === "d" || !(b.k === "d" || b.k === "m")) break;
+        const fade = 1 - (T - b.T) / trailMs;
+        toWorld(a.x, a.y, .08, tmpV); tp[ns * 6] = tmpV.x; tp[ns * 6 + 1] = tmpV.y; tp[ns * 6 + 2] = tmpV.z;
+        toWorld(b.x, b.y, .08, tmpV); tp[ns * 6 + 3] = tmpV.x; tp[ns * 6 + 4] = tmpV.y; tp[ns * 6 + 5] = tmpV.z;
+        for (let q = 0; q < 2; q++) { tc[ns * 6 + q * 3] = col.r * fade; tc[ns * 6 + q * 3 + 1] = col.g * fade; tc[ns * 6 + q * 3 + 2] = col.b * fade; }
+        ns++; k--;
       }
     }
-    if(constraintEchoes.length>260) constraintEchoes.splice(0,constraintEchoes.length-260);
   }
+  gHeadGeo.setDrawRange(0, nh); gTrailGeo.setDrawRange(0, ns * 2);
+  gHeadGeo.attributes.position.needsUpdate = gHeadGeo.attributes.color.needsUpdate = true;
+  gTrailGeo.attributes.position.needsUpdate = gTrailGeo.attributes.color.needsUpdate = true;
+}
 
-  function drawConstraintEchoes(){
-    if(constraintEchoes.length<2) return;
-    const now=performance.now();
-    let w=0;
-    const last={};
-    for(let i=0;i<constraintEchoes.length;i++){
-      const e=constraintEchoes[i], left=e.ttl-now;
-      if(left<=0) continue;
-      constraintEchoes[w++]=e;
-      const a=0.055+0.17*Math.min(1,left/360);
-      const prev=last[e.joint];
-      if(prev) drawSeg(applyFlip(prev),applyFlip(e),COL.kin,1.0,a);
-      last[e.joint]=e;
-      drawDot(applyFlip(e),COL.kin,1.0,a*1.15);
-    }
-    constraintEchoes.length=w;
-  }
+/* ───────────── playback ───────────── */
+function speed() { const v = +$("cSpeed").value; return Math.pow(10, (v - 30) / 35); }   // ~0.14x … 100x
+function syncPlay() {
+  $("bPlay").textContent = S.playing ? "❚❚" : "▶";
+  $("bPlay").classList.toggle("on", S.playing);
+  $("scrub").value = Math.round(S.head / S.dur * 1000);
+  hud();
+}
+function setHead(T) {
+  S.head = Math.max(0, Math.min(S.dur, T));
+  accumulateTo(S.head, !S.playing);
+  updateGhosts(); syncPlay(); S.dirty = true;
+}
+$("bPlay").onclick = () => {
+  if (!S.tl.length) return;
+  if (!S.playing && S.head >= S.dur) setHead(0);
+  S.playing = !S.playing; S.lastFrame = performance.now(); syncPlay();
+};
+$("bRestart").onclick = () => { setHead(0); };
+$("scrub").addEventListener("input", e => { S.playing = false; setHead(+e.target.value / 1000 * S.dur); });
 
-  function computeChainRaw(){
-    const a1=toRad(getVal('a1')),p1=toRad(getVal('p1')),l1=getVal('l1');
-    const a2=toRad(getVal('a2')),p2=toRad(getVal('p2')),l2=getVal('l2');
-    const a3=toRad(getVal('a3')),p3=toRad(getVal('p3')),l3=getVal('l3');
-    let x1=l1*Math.sin(p1)*Math.cos(a1), y1=l1*Math.sin(p1)*Math.sin(a1), z1=-l1*Math.cos(p1);
-    if(locks[1]){ if(!lockedPos[1]) lockedPos[1]={x:x1,y:y1,z:z1}; else {x1=lockedPos[1].x;y1=lockedPos[1].y;z1=lockedPos[1].z;} }
-    else lockedPos[1]=null;
-    let x2=x1+l2*Math.sin(p2)*Math.cos(a2+a1), y2=y1+l2*Math.sin(p2)*Math.sin(a2+a1), z2=z1-l2*Math.cos(p2);
-    if(locks[2]){ if(!lockedPos[2]) lockedPos[2]={x:x2,y:y2,z:z2}; else {x2=lockedPos[2].x;y2=lockedPos[2].y;z2=lockedPos[2].z;} }
-    else lockedPos[2]=null;
-    let x3=x2+l3*Math.sin(p3)*Math.cos(a3+a2+a1), y3=y2+l3*Math.sin(p3)*Math.sin(a3+a2+a1), z3=z2-l3*Math.cos(p3);
-    if(locks[3]){ if(!lockedPos[3]) lockedPos[3]={x:x3,y:y3,z:z3}; else {x3=lockedPos[3].x;y3=lockedPos[3].y;z3=lockedPos[3].z;} }
-    else lockedPos[3]=null;
-    return {x1,y1,z1,x2,y2,z2,x3,y3,z3};
-  }
-
-  function norm360(d){ d%=360; return d<0?d+360:d; }
-  function solveIK(T,l1,l2,l3,up){
-    const A=Math.atan2(T.y,T.x), u=Math.hypot(T.x,T.y), v=T.z, D0=Math.hypot(u,v);
-    if(D0<1e-9) return null;
-    const wu=u-l3*u/D0, wv=v-l3*v/D0, D=Math.hypot(wu,wv);
-    if(D>l1+l2||D<Math.abs(l1-l2)) return null;
-    const phi=Math.atan2(wu,-wv);
-    let ca=(D*D+l1*l1-l2*l2)/(2*D*l1); ca=Math.max(-1,Math.min(1,ca));
-    const th1=phi+Math.acos(ca)*(up?1:-1);
-    const j1u=l1*Math.sin(th1), j1v=-l1*Math.cos(th1);
-    const th2=Math.atan2(wu-j1u,-(wv-j1v)), th3=Math.atan2(u-wu,-(v-wv));
-    const R=180/Math.PI;
-    return {a1:norm360(A*R),p1:norm360(th1*R),a2:0,p2:norm360(th2*R),a3:0,p3:norm360(th3*R)};
-  }
-  function applyIK(T){
-    const s=solveIK(T,getVal('l1'),getVal('l2'),getVal('l3'),true);
-    if(!s) return false;
-    sliders.a1.value=s.a1; sliders.p1.value=s.p1;
-    sliders.a2.value=s.a2; sliders.p2.value=s.p2;
-    sliders.a3.value=s.a3; sliders.p3.value=s.p3;
-    return true;
-  }
-
-  let basis={ex:0,ey:0,ez:0,rx:1,ry:0,rz:0,ux:0,uy:0,uz:1,fx:0,fy:0,fz:0,focal:1};
-  function rebuildBasis(){
-    const az=toRad(cam.az), el=toRad(cam.el), ce=Math.cos(el), se=Math.sin(el);
-    const ex=cam.target.x+cam.dist*ce*Math.cos(az);
-    const ey=cam.target.y+cam.dist*ce*Math.sin(az);
-    const ez=cam.target.z+cam.dist*se;
-    let fx=cam.target.x-ex, fy=cam.target.y-ey, fz=cam.target.z-ez;
-    const fl=Math.hypot(fx,fy,fz)||1; fx/=fl; fy/=fl; fz/=fl;
-    let rx=fy, ry=-fx, rz=0;
-    const rl=Math.hypot(rx,ry,rz)||1; rx/=rl; ry/=rl; rz/=rl;
-    const ux=ry*fz-rz*fy, uy=rz*fx-rx*fz, uz=rx*fy-ry*fx;
-    basis={ex,ey,ez,rx,ry,rz,ux,uy,uz,fx,fy,fz,focal:(H/2)/Math.tan(toRad(FOV_DEG)/2)};
-  }
-  function toView(p){
-    const dx=p.x-basis.ex, dy=p.y-basis.ey, dz=p.z-basis.ez;
-    return { vx:dx*basis.rx+dy*basis.ry+dz*basis.rz,
-             vy:dx*basis.ux+dy*basis.uy+dz*basis.uz,
-             vz:dx*basis.fx+dy*basis.fy+dz*basis.fz };
-  }
-  function viewToScreen(v){ const s=basis.focal/v.vz; return {x:W/2+v.vx*s,y:H/2-v.vy*s}; }
-  function projectPoint(p){ const v=toView(p); return v.vz<=NEAR?null:viewToScreen(v); }
-  function projectSegment(a,b){
-    let va=toView(a), vb=toView(b);
-    if(va.vz<=NEAR&&vb.vz<=NEAR) return null;
-    if(va.vz<=NEAR){ const t=(NEAR-va.vz)/(vb.vz-va.vz);
-      va={vx:va.vx+(vb.vx-va.vx)*t,vy:va.vy+(vb.vy-va.vy)*t,vz:NEAR}; }
-    else if(vb.vz<=NEAR){ const t=(NEAR-vb.vz)/(va.vz-va.vz);
-      vb={vx:vb.vx+(va.vx-va.vx)*t,vy:vb.vy+(va.vy-va.vy)*t,vz:NEAR}; }
-    return [viewToScreen(va),viewToScreen(vb)];
-  }
-  function totalReach(){ return getVal('l1')+getVal('l2')+getVal('l3'); }
-  function fitCamera(){
-    const extent=Math.max(6,totalReach()*1.15);
-    const focal=(H/2)/Math.tan(toRad(FOV_DEG)/2);
-    const halfPx=Math.min(W,H)/2*0.78;
-    cam.dist=Math.min(DIST_MAX,Math.max(DIST_MIN,focal*extent/halfPx));
-    cam.target={x:0,y:0,z:0};
-    markCam();
-  }
-
-  const pointers=new Map(); let gesture=null;
-  function stagePos(e){ const r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
-  function centroid(){ let sx=0,sy=0,n=0; pointers.forEach(p=>{sx+=p.x;sy+=p.y;n++;}); return {x:sx/n,y:sy/n,n}; }
-  function spread(){ const p=Array.from(pointers.values());
-    return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y); }
-  function snapGesture(){ const c=centroid();
-    gesture={cx:c.x,cy:c.y,spread:spread(),az:cam.az,el:cam.el,dist:cam.dist,
-             target:{x:cam.target.x,y:cam.target.y,z:cam.target.z}}; }
-  canvas.addEventListener('pointerdown',e=>{
-    canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId,stagePos(e)); snapGesture(); });
-  canvas.addEventListener('pointermove',e=>{
-    if(!pointers.has(e.pointerId)) return;
-    pointers.set(e.pointerId,stagePos(e));
-    if(!gesture) return;
-    const c=centroid();
-    if(pointers.size===1){
-      cam.az=gesture.az-(c.x-gesture.cx)*ORBIT_RATE;
-      cam.el=gesture.el+(c.y-gesture.cy)*ORBIT_RATE;
-      if(cam.el>ELEV_LIMIT) cam.el=ELEV_LIMIT;
-      if(cam.el<-ELEV_LIMIT) cam.el=-ELEV_LIMIT;
-      markCam();
-    } else {
-      const sp=spread();
-      if(gesture.spread>8&&sp>8)
-        cam.dist=Math.min(DIST_MAX,Math.max(DIST_MIN,gesture.dist*(gesture.spread/sp)));
-      const sc=cam.dist/basis.focal;
-      const dx=(c.x-gesture.cx)*sc, dy=(c.y-gesture.cy)*sc;
-      cam.target.x=gesture.target.x-basis.rx*dx+basis.ux*dy;
-      cam.target.y=gesture.target.y-basis.ry*dx+basis.uy*dy;
-      cam.target.z=gesture.target.z-basis.rz*dx+basis.uz*dy;
-      markCam();
-    }
+/* ───────────── HUD + stats ───────────── */
+function hud() {
+  const taps = S.tl.filter(e => e.k === "d").length;
+  let when = "";
+  if ($("cMode").value === "cal" && S.tl.length) { const li = lastIdx(S.tl, S.head); if (li >= 0) when = " · " + fmtDate(S.tl[li].a); }
+  $("tcode").textContent = fmtDur(S.head) + " / " + fmtDur(S.dur);
+  $("hud").innerHTML = `<span class="k">軌跡</span> <b>TRAILS</b> · ${S.view.length} visits · ${new Set(S.view.map(s => s.p)).size} tools · ${taps} taps${when} · <span style="opacity:.6">${BUILD}</span>`;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function renderStats() {
+  const v = S.view;
+  if (!v.length) { $("stats").innerHTML = "No visits in this filter."; return; }
+  const multi = new Set(v.map(s => s.p)).size > 1;
+  const ctl = {}, tools = {}; let taps = 0, durs = [], touch = 0;
+  v.forEach(s => {
+    tools[s.p] = tools[s.p] || { n: 0, taps: 0 }; tools[s.p].n++;
+    durs.push(s.dur); if (s.m) touch++;
+    s.ev.forEach(e => {
+      if (e.k === "d") { taps++; tools[s.p].taps++; }
+      if ((e.k === "c" || e.k === "b") && e.l) { const key = (e.k === "c" ? "⎯ " : "▢ ") + e.l + (multi ? "  · " + toolName(s.p) : ""); ctl[key] = (ctl[key] || 0) + 1; }
+    });
   });
-  function endPointer(e){ pointers.delete(e.pointerId); if(pointers.size===0){gesture=null;return;} snapGesture(); }
-  canvas.addEventListener('pointerup',endPointer);
-  canvas.addEventListener('pointercancel',endPointer);
-  canvas.addEventListener('wheel',e=>{
-    e.preventDefault();
-    cam.dist=Math.min(DIST_MAX,Math.max(DIST_MIN,cam.dist*(1+e.deltaY*WHEEL_RATE)));
-    markCam();
-  },{passive:false});
+  durs.sort((a, b) => a - b);
+  const li = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => `<li><span>${esc(k)}</span><span>${n}</span></li>`).join("");
+  $("stats").innerHTML =
+    `<b>${v.length}</b> visits · <b>${taps}</b> taps · median visit <b>${fmtDur(durs[durs.length >> 1])}</b> · ${Math.round(touch / v.length * 100)}% touch<br>` +
+    `<h4>MOST USED CONTROLS</h4><ul class="list">${li(ctl) || "<li><span>none recorded</span><span></span></li>"}</ul>` +
+    `<h4>TOOLS</h4><ul class="list">${Object.entries(tools).sort((a, b) => b[1].n - a[1].n).map(([p, o]) => `<li><span>${esc(toolName(p))} · ${o.taps} taps</span><span>${o.n}</span></li>`).join("")}</ul>` +
+    `<div class="note">⎯ slider / toggle / select · ▢ button</div>`;
+}
 
-  function drawSeg(a,b,color,width,alpha,dash){
-    const s=projectSegment(a,b); if(!s) return;
-    DC.globalAlpha=alpha; DC.strokeStyle=color; DC.lineWidth=width; DC.lineCap='round';
-    if(dash) DC.setLineDash(dash);
-    DC.beginPath(); DC.moveTo(s[0].x,s[0].y); DC.lineTo(s[1].x,s[1].y); DC.stroke();
-    if(dash) DC.setLineDash([]);
-    DC.globalAlpha=1;
-  }
-  function drawDot(p,color,r,alpha){
-    const s=projectPoint(p); if(!s) return;
-    DC.globalAlpha=alpha; DC.fillStyle=color;
-    DC.beginPath(); DC.arc(s.x,s.y,r,0,Math.PI*2); DC.fill(); DC.globalAlpha=1;
-  }
-  function drawDiamond(p,color,r,alpha){
-    const s=projectPoint(p); if(!s) return;
-    DC.globalAlpha=alpha; DC.fillStyle=color;
-    DC.beginPath(); DC.moveTo(s.x,s.y-r); DC.lineTo(s.x+r,s.y);
-    DC.lineTo(s.x,s.y+r); DC.lineTo(s.x-r,s.y); DC.closePath(); DC.fill();
-    DC.globalAlpha=1;
-  }
-  function drawGrid(){
-    if(!showGrid) return;
-    const ext=Math.max(20,Math.ceil(totalReach()*1.15/10)*10), step=ext/5;
-    DC.globalAlpha=0.5; DC.strokeStyle=COL.line; DC.lineWidth=1; DC.lineCap='butt';
-    DC.beginPath();
-    for(let i=-5;i<=5;i++){
-      const v=i*step;
-      let s=projectSegment({x:v,y:-ext,z:0},{x:v,y:ext,z:0});
-      if(s){ DC.moveTo(s[0].x,s[0].y); DC.lineTo(s[1].x,s[1].y); }
-      s=projectSegment({x:-ext,y:v,z:0},{x:ext,y:v,z:0});
-      if(s){ DC.moveTo(s[0].x,s[0].y); DC.lineTo(s[1].x,s[1].y); }
-    }
-    DC.stroke(); DC.globalAlpha=1;
-  }
+/* ───────────── UI wiring ───────────── */
+const deck = $("deck");
+function deckH() {
+  const px = deck.classList.contains("closed") ? 0 : deck.getBoundingClientRect().height;
+  const inner = px ? px - (parseFloat(getComputedStyle(deck).paddingBottom) || 0) : 0;
+  document.documentElement.style.setProperty("--deckH", inner + "px");
+  // keep the terrain centred in the part of the screen the deck doesn't cover
+  const w = window.innerWidth, h = window.innerHeight;
+  if (px) camera.setViewOffset(w, h, 0, Math.round(px / 2), w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); S.dirty = true;
+}
+$("tab").onclick = () => { deck.classList.toggle("closed"); $("tab").textContent = deck.classList.contains("closed") ? "›" : "≡"; deckH(); };
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  deckH();
+});
+const VALS = { cGrid: v => v, cBlur: v => v, cHeight: v => (+v).toFixed(1), cMove: v => (+v).toFixed(2), cCtrl: v => (+v).toFixed(1),
+  cUnder: v => Math.round(v * 100) + "%", cSpeed: () => (speed() < 10 ? speed().toFixed(1) : Math.round(speed())) + "×", cGap: v => v + "s", cTrail: v => v + "s" };
+function showVals() { for (const id in VALS) { const el = $("v" + id.slice(1)); if (el) el.textContent = VALS[id]($(id).value); } }
+showVals();
+["cGrid", "cBlur", "cMove", "cCtrl", "cCurve"].forEach(id => $(id).addEventListener("change", () => { showVals(); rebuildAll(); }));
+["cGrid", "cBlur", "cMove", "cCtrl", "cHeight", "cUnder", "cSpeed", "cGap", "cTrail"].forEach(id => $(id).addEventListener("input", showVals));
+$("cHeight").addEventListener("input", () => { updateHeights(); updateGhosts(); });
+$("cUnder").addEventListener("input", updateHeights);
+$("cRender").onchange = setRender;
+$("cFrame").onchange = () => { if (frame) frame.visible = $("cFrame").value === "1"; S.dirty = true; };
+$("cCam").onchange = () => { cam.mode = $("cCam").value; resetCamera(S.topView); };
+$("cMode").onchange = () => { buildTimeline(); rebuildAll(); };
+$("cGap").addEventListener("change", () => { if ($("cMode").value === "cal") { buildTimeline(); rebuildAll(); } });
+$("cGhost").onchange = () => { updateGhosts(); S.dirty = true; };
+$("fTool").onchange = () => applyFilters(false);
+$("fRange").onchange = () => applyFilters(false);
+$("fDev").onchange = () => applyFilters(false);
+$("fSess").onchange = () => applyFilters(true);
+$("bView").onclick = () => { S.topView = !S.topView; $("bView").textContent = S.topView ? "3D" : "TOP"; resetCamera(S.topView); };
+$("bDemo").onclick = () => setSource("demo · made-up visits", parseBatches(demoData()));
+$("bReload").onclick = async () => { $("srcNote").textContent = "Loading live data…"; if (!(await loadLive())) $("srcNote").innerHTML = "No live data reachable here (open it from your GitHub Pages site). Try <b>DEMO DATA</b> or <b>LOAD FILE</b>."; };
+$("bFile").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  let text = ""; for (const f of e.target.files) text += (await f.text()) + "\n";
+  setSource("file · " + [...e.target.files].map(f => f.name).join(", "), parseBatches(text)); e.target.value = "";
+};
+$("bUnder").onclick = () => $("ufile").click();
+$("ufile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => { S.under = img; prepUnderlay(); updateHeights(); }; img.src = URL.createObjectURL(f); e.target.value = "";
+};
+$("bUnderX").onclick = () => { S.under = null; S.underPix = null; updateHeights(); };
+$("bSnap").onclick = () => {
+  renderer.render(scene, camera);
+  $("snapImg").src = canvas.toDataURL("image/png");
+  $("snap").style.display = "flex";
+};
+$("snap").onclick = () => { $("snap").style.display = "none"; };
 
-  const TRAIL_SETS=[[1,'x1','y1','z1',COL.s1],[2,'x2','y2','z2',COL.s2],[3,'x3','y3','z3',COL.s3]];
-
-  const screenCache={1:[],2:[],3:[]};
-  let cacheCam=-1, cacheFlipKey='';
-  function flipKey(){ return flip.x+'|'+flip.y+'|'+flip.z; }
-  function invalidateCache(){ screenCache[1].length=0;screenCache[2].length=0;screenCache[3].length=0; }
-  function trimCache(n){ for(const k of [1,2,3]) screenCache[k].splice(0,n); }
-  function ensureCache(){
-    const fk=flipKey();
-    if(cacheCam!==camVersion||cacheFlipKey!==fk){ invalidateCache(); cacheCam=camVersion; cacheFlipKey=fk; }
-    for(const [k,kx,ky,kz] of TRAIL_SETS){
-      const c=screenCache[k], n=traces[kx].length;
-      if(c.length>n) c.length=n;
-      for(let i=c.length;i<n;i++){
-        const px=traces[kx][i];
-        if(!isFinite(px)){ c.push(null); continue; }
-        const v=toView({x:px*flip.x,y:traces[ky][i]*flip.y,z:traces[kz][i]*flip.z});
-        c.push(v.vz<=NEAR?null:viewToScreen(v));
-      }
-    }
+/* ───────────── resize + loop ───────────── */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  deckH(); S.dirty = true;
+}
+window.addEventListener("resize", resize);
+if (window.ResizeObserver) new ResizeObserver(deckH).observe(deck);
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (S.playing) {
+    const dt = Math.min(100, now - S.lastFrame); S.lastFrame = now;
+    let T = S.head + dt * speed();
+    if (T >= S.dur) { if ($("cLoop").value === "1") { T = 0; } else { T = S.dur; S.playing = false; } }
+    S.head = T; accumulateTo(T, !S.playing); updateGhosts(); syncPlay(); S.dirty = true;
   }
-  function strokeCached(c,from,to,color,width,alpha){
-    if(to-from<2) return;
-    DC.globalAlpha=alpha; DC.strokeStyle=color; DC.lineWidth=width;
-    DC.lineCap='round'; DC.lineJoin='round';
-    DC.beginPath();
-    let open=false;
-    for(let i=from;i<to;i++){
-      const p=c[i];
-      if(!p){ open=false; continue; }
-      if(!open){ DC.moveTo(p.x,p.y); open=true; } else DC.lineTo(p.x,p.y);
-    }
-    DC.stroke(); DC.globalAlpha=1;
-  }
+  if (S.dirty) { renderer.render(scene, camera); S.dirty = false; }
+}
 
-  const inkCanvas=document.createElement('canvas'), inkCtx=inkCanvas.getContext('2d');
-  let inkBaked={1:0,2:0,3:0}, inkDeposits=0, inkCam=-1, inkFlipKey='';
-  function resetInk(){
-    inkCtx.setTransform(1,0,0,1,0,0);
-    inkCtx.clearRect(0,0,inkCanvas.width,inkCanvas.height);
-    inkBaked={1:0,2:0,3:0}; inkDeposits=0;
-  }
-  function bakeWeighted(kx,ky,kz,col,from,n){
-    inkCtx.strokeStyle=col; inkCtx.lineCap='round'; inkCtx.lineJoin='round';
-    let prev=null;
-    for(let i=Math.max(0,from-1);i<n;i++){
-      const px=traces[kx][i];
-      if(!isFinite(px)){ prev=null; continue; }
-      const v=toView({x:px*flip.x,y:traces[ky][i]*flip.y,z:traces[kz][i]*flip.z});
-      if(v.vz<=NEAR){ prev=null; continue; }
-      const q=viewToScreen(v);
-      if(prev){
-        const w=isFinite(traces.wt[i])?traces.wt[i]:1;
-        inkCtx.globalAlpha=Math.min(1,0.42+w*0.62);
-        inkCtx.lineWidth=Math.max(0.35,INK_BASE_W*w);
-        inkCtx.beginPath(); inkCtx.moveTo(prev.x,prev.y); inkCtx.lineTo(q.x,q.y); inkCtx.stroke();
-      }
-      prev=q;
-    }
-  }
-
-  function bakeInk(){
-    const fk=flipKey();
-    if(inkCam!==camVersion||inkFlipKey!==fk){ resetInk(); inkCam=camVersion; inkFlipKey=fk; }
-    inkCtx.setTransform(DPR,0,0,DPR,0,0);
-    for(const [k,kx,ky,kz,col] of TRAIL_SETS){
-      const n=traces[kx].length;
-      let from=inkBaked[k];
-      if(from>n) from=0;
-      if(n-from<2){ inkBaked[k]=n; continue; }
-      if(k===3&&weightMode){ bakeWeighted(kx,ky,kz,col,from,n); inkBaked[k]=n; continue; }
-      inkCtx.globalAlpha=(k===3)?0.9:0.42;
-      inkCtx.strokeStyle=col;
-      inkCtx.lineWidth=(k===3)?1.35:1.0;
-      inkCtx.lineCap='round'; inkCtx.lineJoin='round';
-      inkCtx.beginPath();
-      let open=false;
-      for(let i=Math.max(0,from-1);i<n;i++){
-        const px=traces[kx][i];
-        if(!isFinite(px)){ open=false; continue; }
-        const v=toView({x:px*flip.x,y:traces[ky][i]*flip.y,z:traces[kz][i]*flip.z});
-        if(v.vz<=NEAR){ open=false; continue; }
-        const s=viewToScreen(v);
-        if(!open){ inkCtx.moveTo(s.x,s.y); open=true; } else inkCtx.lineTo(s.x,s.y);
-      }
-      inkCtx.stroke();
-      inkBaked[k]=n;
-    }
-    if(inkDeposits>deposits.length) inkDeposits=0;
-    for(let i=inkDeposits;i<deposits.length;i++){
-      const d=deposits[i];
-      const v=toView({x:d.x*flip.x,y:d.y*flip.y,z:d.z*flip.z});
-      if(v.vz<=NEAR) continue;
-      const s=viewToScreen(v);
-      const rpx=Math.max(0.45,d.r*basis.focal/v.vz);
-      inkCtx.globalAlpha=d.a;
-      inkCtx.fillStyle=COL.ink;
-      inkCtx.beginPath(); inkCtx.arc(s.x,s.y,rpx,0,Math.PI*2); inkCtx.fill();
-    }
-    inkDeposits=deposits.length;
-    inkCtx.globalAlpha=1;
-  }
-
-  function drawTrails(){
-    if(inkMode){
-      bakeInk();
-      DC.setTransform(1,0,0,1,0,0);
-      DC.drawImage(inkCanvas,0,0);
-      DC.setTransform(DPR,0,0,DPR,0,0);
-      return;
-    }
-    ensureCache();
-    for(const [k,kx,ky,kz,col] of TRAIL_SETS){
-      const c=screenCache[k], len=c.length;
-      if(len<2) continue;
-      if(!fadeMode) strokeCached(c,0,len,col,1,0.3);
-      else {
-        const chunk=Math.max(2,Math.ceil(len/FADE_BANDS));
-        for(let i=0;i<FADE_BANDS;i++){
-          const st=i*chunk; if(st>=len) break;
-          strokeCached(c,st,Math.min(len,(i+1)*chunk+1),col,1.2,0.08+(i/FADE_BANDS)*0.38);
-        }
-      }
-    }
-    for(const d of deposits){
-      const s=projectPoint({x:d.x*flip.x,y:d.y*flip.y,z:d.z*flip.z});
-      if(!s) continue;
-      const v=toView({x:d.x*flip.x,y:d.y*flip.y,z:d.z*flip.z});
-      DC.globalAlpha=d.a; DC.fillStyle=COL.ink;
-      DC.beginPath(); DC.arc(s.x,s.y,Math.max(0.45,d.r*basis.focal/v.vz),0,Math.PI*2); DC.fill();
-    }
-    DC.globalAlpha=1;
-  }
-
-  function strokeTrailsDirect(){
-    for(const [k,kx,ky,kz,col] of TRAIL_SETS){
-      const n=traces[kx].length;
-      if(n<2) continue;
-      DC.strokeStyle=col; DC.lineCap='round'; DC.lineJoin='round';
-      if(k===3&&weightMode){
-        let prev=null;
-        for(let i=0;i<n;i++){
-          const px=traces[kx][i];
-          if(!isFinite(px)){ prev=null; continue; }
-          const v=toView({x:px*flip.x,y:traces[ky][i]*flip.y,z:traces[kz][i]*flip.z});
-          if(v.vz<=NEAR){ prev=null; continue; }
-          const q=viewToScreen(v);
-          if(prev){
-            const w=isFinite(traces.wt[i])?traces.wt[i]:1;
-            DC.globalAlpha=Math.min(1,0.42+w*0.62);
-            DC.lineWidth=Math.max(0.35,INK_BASE_W*w);
-            DC.beginPath(); DC.moveTo(prev.x,prev.y); DC.lineTo(q.x,q.y); DC.stroke();
-          }
-          prev=q;
-        }
-        continue;
-      }
-      DC.globalAlpha=(k===3)?0.9:0.42;
-      DC.lineWidth=(k===3)?1.35:1.0;
-      DC.beginPath();
-      let open=false;
-      for(let i=0;i<n;i++){
-        const px=traces[kx][i];
-        if(!isFinite(px)){ open=false; continue; }
-        const v=toView({x:px*flip.x,y:traces[ky][i]*flip.y,z:traces[kz][i]*flip.z});
-        if(v.vz<=NEAR){ open=false; continue; }
-        const q=viewToScreen(v);
-        if(!open){ DC.moveTo(q.x,q.y); open=true; } else DC.lineTo(q.x,q.y);
-      }
-      DC.stroke();
-    }
-    for(const d of deposits){
-      const v=toView({x:d.x*flip.x,y:d.y*flip.y,z:d.z*flip.z});
-      if(v.vz<=NEAR) continue;
-      const q=viewToScreen(v);
-      DC.globalAlpha=d.a; DC.fillStyle=COL.ink;
-      DC.beginPath(); DC.arc(q.x,q.y,Math.max(0.45,d.r*basis.focal/v.vz),0,Math.PI*2); DC.fill();
-    }
-    DC.globalAlpha=1;
-  }
-
-  function drawGhost(){
-    if(!ghostSnap) return;
-    const g=ghostSnap;
-    const p0=applyFlip({x:0,y:0,z:0}), p1=applyFlip({x:g.x1,y:g.y1,z:g.z1});
-    const p2=applyFlip({x:g.x2,y:g.y2,z:g.z2}), p3=applyFlip({x:g.x3,y:g.y3,z:g.z3});
-    drawSeg(p0,p1,COL.s1,2,0.35,[3,4]);
-    drawSeg(p1,p2,COL.s2,2,0.35,[3,4]);
-    drawSeg(p2,p3,COL.s3,2,0.35,[3,4]);
-    drawDot(p3,COL.shu,3.5,0.35);
-  }
-
-  function drawHanko(){
-    if(!showHanko) return;
-    const size=Math.max(34,Math.min(W,H)*0.085);
-    const x=W-size-16, y=H-size-16;
-    DC.save();
-    DC.globalAlpha=0.9; DC.strokeStyle=COL.shu; DC.lineWidth=Math.max(1.5,size/22);
-    DC.strokeRect(x,y,size,size);
-    DC.fillStyle=COL.shu;
-    DC.font=''+Math.round(size*0.6)+'px "Hiragino Mincho ProN", serif';
-    DC.textAlign='center'; DC.textBaseline='middle';
-    DC.fillText('龘',x+size/2,y+size/2+size*0.02);
-    DC.restore();
-  }
-
-  function paintPaper(){
-    const g=DC.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,COL.paper); g.addColorStop(1,COL.paper2);
-    DC.fillStyle=g; DC.fillRect(0,0,W,H);
-  }
-
-  function drawArm(alpha){
-    if(alpha<=0.001) return;
-    const r=computeChainRaw();
-    const p0=applyFlip({x:0,y:0,z:0}), p1=applyFlip({x:r.x1,y:r.y1,z:r.z1});
-    const p2=applyFlip({x:r.x2,y:r.y2,z:r.z2}), p3=applyFlip({x:r.x3,y:r.y3,z:r.z3});
-    drawDot(p0,COL.base,2.4,0.8*alpha);
-    drawSeg(p0,p1,COL.s1,3.5,0.95*alpha);
-    drawSeg(p1,p2,COL.s2,3.5,0.95*alpha);
-    drawSeg(p2,p3,COL.s3,3.5,0.95*alpha);
-    drawDot(p1,COL.s1,2.8,alpha);
-    drawDot(p2,COL.s2,2.8,alpha);
-    drawDot(p3,COL.shu,3.6,alpha);
-    for(let i=1;i<=3;i++)
-      if(locks[i]&&lockedPos[i]) drawDiamond(applyFlip(lockedPos[i]),COL.kin,5,0.9*alpha);
-  }
-
-  function render(){
-    rebuildBasis();
-    DC.setTransform(DPR,0,0,DPR,0,0);
-    paintPaper();
-    drawGrid();
-    drawTrails();
-    const liveChain=computeChainRaw();
-    rememberConstraintEcho(liveChain);
-    drawConstraintEchoes();
-    if(armAlpha>0.001) drawGhost();
-    drawArm(armAlpha);
-    drawHanko();
-    camHud.innerHTML='az '+cam.az.toFixed(0)+'&deg;<br>el '+cam.el.toFixed(0)+'&deg;<br>dist '+cam.dist.toFixed(0);
-  }
-
-  let captureURL='';
-  function captureArtwork(){
-    const scale=parseInt(gid('capRes').value,10);
-    const oldDC=DC, oldDPR=DPR;
-    const cap=document.createElement('canvas');
-    cap.width=Math.round(W*scale); cap.height=Math.round(H*scale);
-    DC=cap.getContext('2d'); DPR=scale;
-    rebuildBasis();
-    DC.setTransform(scale,0,0,scale,0,0);
-    paintPaper();
-    strokeTrailsDirect();
-    drawHanko();
-    DC=oldDC; DPR=oldDPR; rebuildBasis();
-    captureURL=cap.toDataURL('image/png');
-    gid('outimg').src=captureURL;
-    gid('outWrap').style.display='flex';
-    markDirty();
-  }
-  function downloadCapture(){
-    if(!captureURL) return;
-    const a=document.createElement('a');
-    a.href=captureURL;
-    a.download='SUMI_ARM_'+Date.now()+'.png';
-    a.click();
-  }
-
-  function frame(){ if(dirty){ dirty=false; render(); } requestAnimationFrame(frame); }
-
-  function resize(){
-    DPR=Math.min(window.devicePixelRatio||1,2.5);
-    W=stage.clientWidth; H=stage.clientHeight;
-    canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
-    canvas.style.width=W+'px'; canvas.style.height=H+'px';
-    inkCanvas.width=canvas.width; inkCanvas.height=canvas.height;
-    resetInk(); markCam();
-  }
-
-  function updateLengthDisplays(){
-    lenSpans[1].innerText=getVal('l1').toFixed(1);
-    lenSpans[2].innerText=getVal('l2').toFixed(1);
-    lenSpans[3].innerText=getVal('l3').toFixed(1);
-    hudLen.innerHTML='len '+getVal('l1').toFixed(1)+' / '+getVal('l2').toFixed(1)+' / '+getVal('l3').toFixed(1);
-  }
-  function trailCap(){ return inkMode?TRAIL_INK_CAP:(infiniteTrail?TRAIL_SOFT_CAP:TRAIL_CAP); }
-  function recordSample(draw){
-    const r=computeChainRaw(), NA=NaN;
-    const solo=draw&&!tipOnly;
-    traces.x1.push(solo?r.x1:NA); traces.y1.push(solo?r.y1:NA); traces.z1.push(solo?r.z1:NA);
-    traces.x2.push(solo?r.x2:NA); traces.y2.push(solo?r.y2:NA); traces.z2.push(solo?r.z2:NA);
-    traces.x3.push(draw?r.x3:NA); traces.y3.push(draw?r.y3:NA); traces.z3.push(draw?r.z3:NA);
-    traces.wt.push(draw?curWeight:NA);
-    const cap=trailCap();
-    if(traces.x1.length>cap){
-      const drop=traces.x1.length-cap;
-      for(const k of ['x1','y1','z1','x2','y2','z2','x3','y3','z3','wt']) traces[k]=traces[k].slice(-cap);
-      trimCache(drop);
-      for(const k of [1,2,3]) inkBaked[k]=Math.max(0,inkBaked[k]-drop);
-    }
-    return r;
-  }
-  function updateHud(r){
-    gid('stage').classList.toggle('kinetic-active',!!(animActive&&trace));
-    const t=applyFlip({x:r.x3,y:r.y3,z:r.z3});
-    gid('hx').innerText='x '+(t.x>=0?' ':'')+t.x.toFixed(1);
-    gid('hy').innerText='y '+(t.y>=0?' ':'')+t.y.toFixed(1);
-    gid('hz').innerText='z '+(t.z>=0?' ':'')+t.z.toFixed(1);
-    gid('ha1').innerText='1 '+Math.round(getVal('a1'))+'/'+Math.round(getVal('p1'));
-    gid('ha2').innerText='2 '+Math.round(getVal('a2'))+'/'+Math.round(getVal('p2'));
-    gid('ha3').innerText='3 '+Math.round(getVal('a3'))+'/'+Math.round(getVal('p3'));
-    updateLengthDisplays();
-  }
-  function onArmChange(){ updateHud(recordSample(true)); markDirty(); }
-
-  let srcImage=null, edgePaths=null, imgW=0, imgH=0;
-  let sobelThin=null, sobelMax=0, sobelGX=null, sobelGY=null, dna=null;
-
-  function loadImageFile(file){
-    const url=URL.createObjectURL(file), im=new Image();
-    im.onload=()=>{ srcImage=im; URL.revokeObjectURL(url);
-      trStat.textContent='analysing...'; setTimeout(analyseImage,20); };
-    im.onerror=()=>{ trStat.textContent='load failed'; URL.revokeObjectURL(url); };
-    im.src=url;
-  }
-
-  function extractDNA(gray){
-    let sum=0;
-    for(let i=0;i<gray.length;i++) sum+=gray[i];
-    const mean=sum/gray.length;
-    let vs=0;
-    for(let i=0;i<gray.length;i++){ const d=gray[i]-mean; vs+=d*d; }
-    const variance=vs/gray.length;
-    return { luminance:mean, chaos:Math.sqrt(variance), entropy:variance };
-  }
-  function modulateByDNA(d){
-    const lum=d.luminance/255, chaos=d.chaos/127, ent=Math.min(1,d.entropy/5000);
-    const chance=SPLAT.CHANCE*(0.1+0.01*(1-lum));
-    const vspread=(SPLAT.VEL[1]-SPLAT.VEL[0])*(0.9+chaos*0.1);
-    return { chance, vel:[SPLAT.VEL[0],SPLAT.VEL[0]+vspread],
-             dripCount:Math.floor(SPLAT.DRIP_COUNT*(0.01+ent)),
-             dripSpread:SPLAT.SPREAD*(0.02+ent*2) };
-  }
-
-  function analyseImage(){
-    if(!srcImage) return;
-    const sc=Math.min(1,TRACE_MAX_DIM/Math.max(srcImage.width,srcImage.height));
-    imgW=Math.max(8,Math.round(srcImage.width*sc));
-    imgH=Math.max(8,Math.round(srcImage.height*sc));
-    const c=document.createElement('canvas'); c.width=imgW; c.height=imgH;
-    const cc=c.getContext('2d',{willReadFrequently:true});
-    cc.drawImage(srcImage,0,0,imgW,imgH);
-    const px=cc.getImageData(0,0,imgW,imgH).data;
-
-    const gray=new Float32Array(imgW*imgH);
-    for(let i=0,p=0;i<gray.length;i++,p+=4)
-      gray[i]=0.299*px[p]+0.587*px[p+1]+0.114*px[p+2];
-
-    dna=extractDNA(gray);
-    dnaHud.innerHTML='DNA &nbsp; lum '+dna.luminance.toFixed(0)+
-                     ' &nbsp; chaos '+dna.chaos.toFixed(0)+
-                     ' &nbsp; entropy '+dna.entropy.toFixed(0);
-
-    const blur=new Float32Array(imgW*imgH);
-    for(let y=0;y<imgH;y++) for(let x=0;x<imgW;x++){
-      let s=0,n=0;
-      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
-        const a=x+dx,b=y+dy;
-        if(a<0||b<0||a>=imgW||b>=imgH) continue;
-        s+=gray[b*imgW+a]; n++;
-      }
-      blur[y*imgW+x]=s/n;
-    }
-    const mag=new Float32Array(imgW*imgH);
-    sobelGX=new Float32Array(imgW*imgH); sobelGY=new Float32Array(imgW*imgH);
-    let mx=0;
-    for(let y=1;y<imgH-1;y++) for(let x=1;x<imgW-1;x++){
-      const i=y*imgW+x;
-      const a=blur[i-imgW-1],b=blur[i-imgW],cq=blur[i-imgW+1],
-            d=blur[i-1],f=blur[i+1],
-            p=blur[i+imgW-1],q=blur[i+imgW],r=blur[i+imgW+1];
-      const sx=(cq+2*f+r)-(a+2*d+p), sy=(p+2*q+r)-(a+2*b+cq);
-      sobelGX[i]=sx; sobelGY[i]=sy;
-      const m=Math.hypot(sx,sy); mag[i]=m;
-      if(m>mx) mx=m;
-    }
-    if(mx>0) for(let i=0;i<mag.length;i++) mag[i]=mag[i]/mx*255;
-    const thin=new Float32Array(imgW*imgH);
-    for(let y=1;y<imgH-1;y++) for(let x=1;x<imgW-1;x++){
-      const i=y*imgW+x, m=mag[i]; if(m<=0) continue;
-      let ang=Math.atan2(sobelGY[i],sobelGX[i])*180/Math.PI; if(ang<0) ang+=180;
-      let d1,d2;
-      if(ang<22.5||ang>=157.5){ d1=mag[i-1]; d2=mag[i+1]; }
-      else if(ang<67.5){ d1=mag[i-imgW-1]; d2=mag[i+imgW+1]; }
-      else if(ang<112.5){ d1=mag[i-imgW]; d2=mag[i+imgW]; }
-      else { d1=mag[i-imgW+1]; d2=mag[i+imgW-1]; }
-      thin[i]=(m>=d1&&m>=d2)?m:0;
-    }
-    sobelThin=thin; sobelMax=255;
-    rebuildPaths();
-  }
-
-  const NB=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-  function linkPaths(bin,w,h,minLen){
-    const seen=new Uint8Array(w*h), paths=[];
-    function step(cx,cy,hx,hy){
-      let best=null,bs=-1e9;
-      for(const [dx,dy] of NB){
-        const a=cx+dx,b=cy+dy;
-        if(a<0||b<0||a>=w||b>=h) continue;
-        if(!bin[b*w+a]||seen[b*w+a]) continue;
-        const L=Math.hypot(dx,dy);
-        let s=(hx*dx+hy*dy)/L;
-        if(L===1) s+=0.35;
-        if(s>bs){ bs=s; best=[a,b,dx/L,dy/L]; }
-      }
-      return best;
-    }
-    function walk(sx,sy,hx,hy){
-      const pts=[]; let cx=sx,cy=sy;
-      for(;;){
-        pts.push([cx,cy]); seen[cy*w+cx]=1;
-        const n=step(cx,cy,hx,hy); if(!n) break;
-        cx=n[0]; cy=n[1]; hx=n[2]; hy=n[3];
-      }
-      return pts;
-    }
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      if(!bin[y*w+x]||seen[y*w+x]) continue;
-      const fwd=walk(x,y,0,0);
-      let full=fwd;
-      if(fwd.length>1){
-        seen[y*w+x]=0;
-        const back=walk(x,y,x-fwd[1][0],y-fwd[1][1]);
-        if(back.length>1){ back.reverse(); back.pop(); full=back.concat(fwd); }
-      }
-      if(full.length>=minLen) paths.push(full);
-    }
-    return paths;
-  }
-  const rdpF=(pts,eps)=>rdp(pts,eps);
-  function rdp(pts,eps){
-    if(pts.length<3) return pts;
-    const stack=[[0,pts.length-1]], keep=new Uint8Array(pts.length);
-    keep[0]=keep[pts.length-1]=1;
-    while(stack.length){
-      const [s,e]=stack.pop();
-      const ax=pts[s][0],ay=pts[s][1],bx=pts[e][0],by=pts[e][1];
-      const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1;
-      let mi=-1,md=eps;
-      for(let i=s+1;i<e;i++){
-        const d=Math.abs((pts[i][0]-ax)*dy-(pts[i][1]-ay)*dx)/L;
-        if(d>md){ md=d; mi=i; }
-      }
-      if(mi>=0){ keep[mi]=1; stack.push([s,mi],[mi,e]); }
-    }
-    const out=[];
-    for(let i=0;i<pts.length;i++) if(keep[i]) out.push(pts[i]);
-    return out;
-  }
-  function orderByProximity(items,getA,getB,rev){
-    if(!items.length) return items;
-    const used=new Uint8Array(items.length), out=[];
-    let cur=[0,0];
-    for(let n=0;n<items.length;n++){
-      let bi=-1,bd=Infinity,br=false;
-      for(let i=0;i<items.length;i++){
-        if(used[i]) continue;
-        const a=getA(items[i]), b=getB(items[i]);
-        const da=Math.hypot(a[0]-cur[0],a[1]-cur[1]);
-        if(da<bd){ bd=da; bi=i; br=false; }
-        if(rev){ const db=Math.hypot(b[0]-cur[0],b[1]-cur[1]);
-          if(db<bd){ bd=db; bi=i; br=true; } }
-      }
-      if(bi<0) break;
-      used[bi]=1;
-      const it=br?rev(items[bi]):items[bi];
-      out.push(it);
-      cur=getB(it);
-    }
-    return out;
-  }
-
-  // --- subpixel edge localization: nudge each grid point onto the true edge ---
-  function magAt(x,y){
-    if(x<0||y<0||x>imgW-1||y>imgH-1) return 0;
-    const x0=Math.floor(x),y0=Math.floor(y);
-    const x1=Math.min(x0+1,imgW-1),y1=Math.min(y0+1,imgH-1);
-    const fx=x-x0,fy=y-y0;
-    const m=(a,b)=>{const i=b*imgW+a;return Math.hypot(sobelGX[i],sobelGY[i]);};
-    const m00=m(x0,y0),m10=m(x1,y0),m01=m(x0,y1),m11=m(x1,y1);
-    return (m00*(1-fx)+m10*fx)*(1-fy)+(m01*(1-fx)+m11*fx)*fy;
-  }
-  function subpixel(pts,strength){
-    if(strength<=0||!sobelGX) return pts;
-    const out=new Array(pts.length);
-    for(let i=0;i<pts.length;i++){
-      const x=pts[i][0], y=pts[i][1];
-      const gi=y*imgW+x;
-      let gx=sobelGX[gi], gy=sobelGY[gi];
-      const gl=Math.hypot(gx,gy);
-      if(gl<1e-6){ out[i]=[x,y]; continue; }
-      gx/=gl; gy/=gl;
-      // parabolic fit of gradient magnitude across the edge
-      const mm=magAt(x-gx,y-gy), mc=magAt(x,y), mp=magAt(x+gx,y+gy);
-      const den=mm-2*mc+mp;
-      let t=0;
-      if(Math.abs(den)>1e-6) t=0.5*(mm-mp)/den;
-      if(t>0.5) t=0.5; else if(t<-0.5) t=-0.5;
-      t*=strength;
-      out[i]=[x+gx*t, y+gy*t];
-    }
-    return out;
-  }
-  // --- Chaikin corner cutting: turns polyline corners into curves ---
-  function chaikin(pts,passes){
-    let cur=pts;
-    for(let p=0;p<passes;p++){
-      if(cur.length<3) break;
-      const closed = Math.hypot(cur[0][0]-cur[cur.length-1][0], cur[0][1]-cur[cur.length-1][1])<1.5;
-      const out=[];
-      if(!closed) out.push(cur[0]);
-      for(let i=0;i<cur.length-1;i++){
-        const a=cur[i], b=cur[i+1];
-        out.push([a[0]*0.75+b[0]*0.25, a[1]*0.75+b[1]*0.25]);
-        out.push([a[0]*0.25+b[0]*0.75, a[1]*0.25+b[1]*0.75]);
-      }
-      if(closed){ out.push(out[0]); }
-      else out.push(cur[cur.length-1]);
-      cur=out;
-    }
-    return cur;
-  }
-
-  function rebuildPaths(){
-    if(!sobelThin) return;
-    const thr=parseFloat(gid('trThresh').value)/100;
-    const eps=parseFloat(gid('trDetail').value)/10;
-    const subpx=parseFloat(gid('trSubpx').value)/100;
-    let smooth=parseInt(gid('trSmooth').value,10);
-    const cut=sobelMax*thr;
-    const bin=new Uint8Array(imgW*imgH);
-    for(let i=0;i<sobelThin.length;i++) bin[i]=sobelThin[i]>cut?1:0;
-    let paths=linkPaths(bin,imgW,imgH,5);
-    // subpixel first (needs integer grid coords), then simplify, then round the corners
-    paths=paths.map(p=>subpixel(p,subpx));
-    paths=paths.map(p=>rdpF(p,eps)).filter(p=>p.length>=2);
-    if(smooth>0){
-      let n=paths.reduce((a,p)=>a+p.length,0);
-      while(smooth>0 && n*Math.pow(2,smooth)>60000) smooth--;
-      if(smooth>0) paths=paths.map(p=>chaikin(p,smooth));
-    }
-    edgePaths=orderByProximity(paths,p=>p[0],p=>p[p.length-1],p=>p.slice().reverse());
-    const pts=edgePaths.reduce((a,p)=>a+p.length,0);
-    trStat.textContent=edgePaths.length+' paths / '+pts+' pts';
-    gid('btnTrace').disabled=edgePaths.length===0;
-  }
-
-  function weberRegime(We){
-    if(We<15) return { count:44,  spreadDeg:28, fatFrac:0.13 };
-    if(We<60) return { count:90,  spreadDeg:44, fatFrac:0.10 };
-    return              { count:150, spreadDeg:66, fatFrac:0.07 };
-  }
-  function carryFrac(rel){ return 0.22+0.78*(1-Math.exp(-rel/5)); }
-
-  const V_REF=22;
-  const RHO=1.0, SIGMA=1.7;
-  const SHED_K=0.020;
-  const TURN_GAIN=2.6;
-  const DEPOSIT_CAP=26000;
-
-  let splatLive={bursts:0,drops:0};
-
-  function splatStats(){
-    splatStat.textContent=splatLive.bursts+' bursts / '+splatLive.drops+' drops';
-  }
-
-  let trace=null;
-  let drawScale=0.85;
-
-  function rescaleDrawing(next){
-    const k=next/drawScale;
-    if(!isFinite(k)||Math.abs(k-1)<1e-9) return;
-    for(const key of ['x1','y1','z1','x2','y2','z2','x3','y3','z3']){
-      const arr=traces[key];
-      for(let i=0;i<arr.length;i++) arr[i]*=k;
-    }
-    for(const d of deposits){ d.x*=k; d.y*=k; d.z*=k; d.r*=k; }
-    drawScale=next;
-    invalidateCache(); resetInk(); markDirty();
-  }
-  function dist3(a,b){ return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z); }
-
-  function drawFrame(){
-    const t=computeChainRaw();
-    let n={x:t.x3,y:t.y3,z:t.z3};
-    const L=Math.hypot(n.x,n.y,n.z);
-    if(L<1e-6) n={x:0,y:1,z:0}; else { n.x/=L; n.y/=L; n.z/=L; }
-    let v={x:-n.z*n.x, y:-n.z*n.y, z:1-n.z*n.z};
-    let vl=Math.hypot(v.x,v.y,v.z);
-    if(vl<1e-4){ v={x:1,y:0,z:0}; vl=1; }
-    v.x/=vl; v.y/=vl; v.z/=vl;
-    const u={ x:v.y*n.z-v.z*n.y, y:v.z*n.x-v.x*n.z, z:v.x*n.y-v.y*n.x };
-    return {n,u,v};
-  }
-
-  function buildRoute(){
-    const l1=getVal('l1'),l2=getVal('l2'),l3=getVal('l3');
-    const rMin=l3+Math.abs(l1-l2), rMax=l1+l2+l3;
-    const planeD=Math.max(rMin*1.25,rMax*0.20);
-    const budget=rMax*0.96;
-    if(budget<=planeD) return null;
-    const ar=imgH/imgW;
-    let S=Math.sqrt(budget*budget-planeD*planeD)/Math.sqrt(1+ar*ar);
-    S*=parseFloat(gid('trSize').value)/100;
-
-    const F=drawFrame();
-    const C={ x:F.n.x*planeD, y:F.n.y*planeD, z:F.n.z*planeD };
-    function fromPlane(pa,pb){
-      return { x:C.x+F.u.x*pa+F.v.x*pb,
-               y:C.y+F.u.y*pa+F.v.y*pb,
-               z:C.z+F.u.z*pa+F.v.z*pb };
-    }
-    function planeOf(x,y){
-      return [ ((x/imgW-0.5)*2)*S, -((y/imgH-0.5)*2)*S*ar ];
-    }
-
-    const G={x:0,y:0,z:-1};
-    const gDotN=G.x*F.n.x+G.y*F.n.y+G.z*F.n.z;
-    let gx=G.x-F.n.x*gDotN, gy=G.y-F.n.y*gDotN, gz=G.z-F.n.z*gDotN;
-    const gLen=Math.hypot(gx,gy,gz);
-    let gravityPlane={a:0,b:0};
-    if(gLen>1e-6){
-      gx/=gLen; gy/=gLen; gz/=gLen;
-      gravityPlane.a=gx*F.u.x+gy*F.u.y+gz*F.u.z;
-      gravityPlane.b=gx*F.v.x+gy*F.v.y+gz*F.v.z;
-    }
-    const segs=[]; let cur=null, curP=null;
-    for(const path of edgePaths){
-      const q0=planeOf(path[0][0],path[0][1]);
-      const w0=fromPlane(q0[0],q0[1]);
-      if(cur) segs.push({a:cur,b:w0,pa:curP,pb:q0,draw:false,len:dist3(cur,w0)});
-      for(let i=1;i<path.length;i++){
-        const qa=planeOf(path[i-1][0],path[i-1][1]);
-        const qb=planeOf(path[i][0],path[i][1]);
-        const A=fromPlane(qa[0],qa[1]), B=fromPlane(qb[0],qb[1]);
-        const L=dist3(A,B);
-        if(L>1e-9) segs.push({a:A,b:B,pa:qa,pb:qb,draw:true,len:L});
-      }
-      const qe=planeOf(path[path.length-1][0],path[path.length-1][1]);
-      curP=qe; cur=fromPlane(qe[0],qe[1]);
-    }
-    if(!segs.length) return null;
-    let cum=0;
-    for(const sg of segs){ sg.cum0=cum; cum+=sg.len; }
-    return { segs, total:cum, fromPlane, S, ar, planeOrigin:C, planeU:F.u, planeV:F.v, gravityPlane };
-  }
-
-  function startTrace(){
-    if(!edgePaths||!edgePaths.length) return;
-    const route=buildRoute();
-    if(!route){ trStat.textContent='arm too short'; return; }
-    inkMode=true; gid('btnInk').classList.add('on');
-    tipOnly=true;
-    const fresh = traces.x3.length===0 && deposits.length===0;
-    if(fresh){ cam.az=90; cam.el=0; fitCamera(); }
-    const tip=computeChainRaw();
-    const from={x:tip.x3,y:tip.y3,z:tip.z3};
-    const first=route.segs[0];
-    if(first){
-      const lead=dist3(from,first.a);
-      if(lead>1e-6){
-        route.segs.unshift({a:from,b:first.a,pa:first.pa,pb:first.pa,draw:false,len:lead});
-        let cum=0;
-        for(const sg of route.segs){ sg.cum0=cum; cum+=sg.len; }
-        route.total=cum;
-      }
-    }
-    recordSample(false);
-    drawScale=parseFloat(gid('trSize').value)/100;
-    splatLive={bursts:0,drops:0}; splatStats();
-    redipBrush();
-    trace={segs:route.segs,fromPlane:route.fromPlane,S:route.S,
-           planeOrigin:route.planeOrigin, planeU:route.planeU, planeV:route.planeV,
-           gravityPlane:route.gravityPlane,
-           i:0,t:0,total:route.total,done:0,last:0,
-           pp:null,pdir:null,worldPrev:null};
-    ignoreHistory=true;
-    gid('btnTrace').innerHTML='<i>止</i>STOP';
-    gid('btnTrace').classList.add('on');
-    requestAnimationFrame(traceStep);
-  }
-  function stopTrace(){
-    trace=null; ignoreHistory=false; tipOnly=false;
-    pushState();
-    gid('btnTrace').innerHTML='<i>描</i>DRAW';
-    gid('btnTrace').classList.remove('on');
-  }
-
-  const INK_BASE_W=2.2;
-  function updateBrush(V,turn,ds){
-    if(!weightMode){ curWeight=1; skipThresh=0; return; }
-    const loadRate=parseFloat(gid('spLoad').value)/100;
-    const drain=ds*0.016/Math.max(0.05,loadRate);
-    brushLoad=Math.max(0,brushLoad-drain);
-    const speedFac=1/(1+V/30);
-    const dig=1+Math.min(0.9,turn*0.55);
-    curWeight=Math.max(0.12,(0.30+1.15*brushLoad)*speedFac*dig);
-    const dryness=1-brushLoad;
-    skipThresh=dryness*(dryness*0.55+Math.min(0.14,V*0.0015));
-  }
-  function redipBrush(){ brushLoad=1; curWeight=1; skipThresh=0; }
-
-  function brushKinematics(pa,pb){
-    const prev=trace.pp;
-    trace.pp=[pa,pb];
-    if(!prev) return {V:parseFloat(gid('trSpeed').value),turn:0,ok:false};
-    let dx=pa-prev[0], dy=pb-prev[1];
-    const dl=Math.hypot(dx,dy);
-    if(dl<1e-9) return {V:parseFloat(gid('trSpeed').value),turn:0,ok:false};
-    dx/=dl; dy/=dl;
-    let turn=0;
-    if(trace.pdir){
-      const dot=Math.max(-1,Math.min(1,dx*trace.pdir[0]+dy*trace.pdir[1]));
-      turn=Math.acos(dot);
-    }
-    trace.pdir=[dx,dy];
-    const base=parseFloat(gid('trSpeed').value);
-    const force=parseFloat(gid('spVel').value)/100;
-    return { V:base*force*(1+turn*TURN_GAIN), turn, dx, dy, ok:true };
-  }
-
-  function shedInk(pa,pb,ds,kin){
-    if(!splatOn || ds<=0 || !kin.ok) return;
-    if(deposits.length>DEPOSIT_CAP) return;
-    const density=parseFloat(gid('spDensity').value)/110;
-    if(density<=0) return;
-    const dx=kin.dx, dy=kin.dy;
-    const m0=dna?modulateByDNA(dna):null;
-    const V=kin.V;
-    const vRel=V/V_REF;
-
-    const m=m0||{chance:0.6,vel:[12,30],dripCount:12,dripSpread:2};
-    const chaosK = dna ? Math.min(1.6, dna.chaos/70) : 0.6;
-    const l0 = trace.S*0.006*(0.7+chaosK);
-    const We=(RHO*V*V*l0)/SIGMA;
-    const reg=weberRegime(We);
-
-    const pShed=SHED_K*vRel*vRel*m.chance*density*ds;
-    if(Math.random()>=pShed) return;
-
-    const spreadRad=reg.spreadDeg*Math.PI/180;
-    const nDrops=Math.max(1,Math.round(reg.count*0.22*density));
-    const maxSpread=trace.S*0.72;
-    const dripScale=parseFloat(gid('spDrip').value);
-    splatLive.bursts++;
-
-    for(let i=0;i<nDrops && deposits.length<DEPOSIT_CAP;i++){
-      const fat=Math.random()<reg.fatFrac;
-      const size=fat ? l0*(2.2+3.0*Math.pow(Math.random(),1.4))
-                     : l0*(0.22+0.9*Math.pow(Math.random(),2.2));
-      const au=Math.random()+Math.random()-1;
-      const ang=au*spreadRad;
-      const c=Math.cos(ang), sn=Math.sin(ang);
-      const ex=dx*c-dy*sn, ey=dx*sn+dy*c;
-      const raw=V*0.10*carryFrac(size/l0*2.5)*(0.45+1.1*Math.random());
-      const reach=maxSpread*(1-Math.exp(-raw/maxSpread));
-      const lx=pa+ex*reach, ly=pb+ey*reach;
-      const w=trace.fromPlane(lx,ly);
-      deposits.push({x:w.x,y:w.y,z:w.z,r:size,a:0.5+Math.random()*0.42});
-      splatLive.drops++;
-
-      if(fat && dripScale>0){
-        const steps=Math.max(1,Math.floor(2+Math.random()*6));
-        const sway=(Math.random()*2-1)*m.dripSpread*l0*0.5;
-        for(let k=0;k<steps && deposits.length<DEPOSIT_CAP;k++){
-          const t=k/steps;
-          const gw=trace.fromPlane(lx+sway*t, ly-k*0.05*dripScale);
-          deposits.push({x:gw.x,y:gw.y,z:gw.z,
-                         r:Math.max(l0*0.25,size*(1-t*0.7)), a:(0.78*(1-t))});
-          splatLive.drops++;
-        }
-      }
-    }
-    splatStats();
-  }
-
-  function traceStep(now){
-    if(!trace) return;
-    if(!trace.last){ trace.last=now; requestAnimationFrame(traceStep); return; }
-    const dt=Math.min(0.05,(now-trace.last)/1000);
-    trace.last=now;
-    const base=parseFloat(gid('trSpeed').value);
-    let budget=base*dt, guard=4000;
-
-    while(budget>0&&trace.i<trace.segs.length&&guard-->0){
-      const s=trace.segs[trace.i];
-      const speed=s.draw?base:base*TRAVEL_MULT;
-      const stepCap=s.draw?TRACE_SAMPLE:s.len;
-      const remain=s.len-trace.t;
-      const step=Math.min(remain,stepCap,budget*(speed/base));
-      trace.t+=step; budget-=step*(base/speed); trace.done+=step;
-      const u=s.len>0?trace.t/s.len:1;
-      const P={x:s.a.x+(s.b.x-s.a.x)*u,y:s.a.y+(s.b.y-s.a.y)*u,z:s.a.z+(s.b.z-s.a.z)*u};
-      const ok=applyIK(P);
-      let pen=ok&&s.draw;
-      if(pen&&weightMode&&skipThresh>0&&Math.random()<skipThresh) pen=false;
-      recordSample(pen);
-      if(s.draw && s.pa && s.pb){
-        const pa=s.pa[0]+(s.pb[0]-s.pa[0])*u, pb=s.pa[1]+(s.pb[1]-s.pa[1])*u;
-        const kin=brushKinematics(pa,pb);
-        updateBrush(kin.V,kin.turn,step);
-        shedInk(pa,pb,step,kin);
-      } else { trace.pdir=null; trace.pp=null; redipBrush(); }
-      if(trace.t>=s.len-1e-9){ trace.i++; trace.t=0; }
-    }
-    updateHud(computeChainRaw());
-    markDirty();
-    const pct=trace.total>0?Math.min(100,trace.done/trace.total*100):100;
-    trStat.textContent='drawing '+pct.toFixed(0)+'%';
-    if(trace.i>=trace.segs.length){
-      trStat.textContent='done - '+edgePaths.length+' paths / '+splatLive.drops+' drops';
-      markDirty(); stopTrace(); return;
-    }
-    requestAnimationFrame(traceStep);
-  }
-
-  function toggleGhost(){
-    if(ghostSnap){ ghostSnap=null; gid('btnGhost').classList.remove('on'); }
-    else { ghostSnap=computeChainRaw(); gid('btnGhost').classList.add('on'); }
-    markDirty();
-  }
-  function toggleFade(){ fadeMode=!fadeMode; gid('btnFade').classList.toggle('on',fadeMode); pushState(); markDirty(); }
-  function toggleInk(){ inkMode=!inkMode; gid('btnInk').classList.toggle('on',inkMode);
-    resetInk(); invalidateCache(); markDirty(); }
-  function toggleGrid(){ showGrid=!showGrid; gid('btnGrid').classList.toggle('on',showGrid); markDirty(); }
-  function toggleSplat(){ splatOn=!splatOn; gid('btnSplat').classList.toggle('on',splatOn); }
-  function flipAxis(ax){ flip[ax]*=-1; gid('btnF'+ax.toUpperCase()).classList.toggle('on',flip[ax]===-1);
-    pushState(); markDirty(); }
-  function clearTraces(){
-    traces={x1:[],y1:[],z1:[],x2:[],y2:[],z2:[],x3:[],y3:[],z3:[],wt:[]};
-    deposits=[]; constraintEchoes=[]; invalidateCache(); resetInk(); markDirty();
-  }
-  function setCamera(n){
-    if(n==='iso'){ cam.az=45; cam.el=28; }
-    if(n==='top'){ cam.az=-90; cam.el=89.5; }
-    if(n==='front'){ cam.az=-90; cam.el=0; }
-    if(n==='side'){ cam.az=0; cam.el=0; }
-    markCam();
-  }
-  function resetCamera(){ setCamera('iso'); fitCamera(); }
-  function toggleLock(seg){
-    locks[seg]=!locks[seg];
-    if(!locks[seg]) { lockedPos[seg]=null; constraintEchoes=[]; }
-    lockBtns[seg].innerText=locks[seg]?'FREE':'LOCK';
-    lockBtns[seg].classList.toggle('on',locks[seg]);
-    segDivs[seg].classList.toggle('locked',locks[seg]);
-    if(autoGhostOnLock&&locks[seg]){ ghostSnap=computeChainRaw(); gid('btnGhost').classList.add('on'); }
-    pushState(); onArmChange();
-  }
-  function savePreset(){
-    const st=captureState();
-    st.cam={az:cam.az,el:cam.el,dist:cam.dist,tx:cam.target.x,ty:cam.target.y,tz:cam.target.z};
-    const b=new Blob([JSON.stringify(st,null,2)],{type:'application/json'});
-    const u=URL.createObjectURL(b), a=document.createElement('a');
-    a.href=u; a.download='sumi_arm_preset.json'; a.click(); URL.revokeObjectURL(u);
-  }
-  function loadPreset(){
-    const inp=document.createElement('input');
-    inp.type='file'; inp.accept='application/json';
-    inp.onchange=e=>{
-      const f=e.target.files[0]; if(!f) return;
-      const r=new FileReader();
-      r.onload=ev=>{ try{ applyState(JSON.parse(ev.target.result)); }catch(err){ alert('Invalid preset'); } };
-      r.readAsText(f);
-    };
-    inp.click();
-  }
-
-  let animActive=false,lenDirection=1,animFrameId=null,lastTimestamp=0;
-  function stepAnimation(now){
-    if(!animActive) return;
-    if(!lastTimestamp){ lastTimestamp=now; animFrameId=requestAnimationFrame(stepAnimation); return; }
-    const dt=Math.min(0.033,(now-lastTimestamp)/1000);
-    lastTimestamp=now;
-    let sel=Array.from(selectedSliders);
-    if(sel.length===0) sel=['a1','a2','a3'];
-    const rotBase=ANIM_SPEED_ROT*dt, lenBase=ANIM_SPEED_LEN*dt*lenDirection;
-    let ups=[],lenHit=false;
-    for(const id of sel){
-      const inp=document.getElementById(id);
-      if(!inp||inp.disabled) continue;
-      const min=parseFloat(inp.min),max=parseFloat(inp.max),val=parseFloat(inp.value);
-      const rate=rateOf(inp);
-      if(id[0]==='a'||id[0]==='p'){
-        const phaseKick=(trace&&Math.random()<0.014)?(Math.random()*2-1)*rotBase*6:0;
-        let nv=(val+rotBase*rate+phaseKick)%360; if(nv<0) nv+=360;
-        ups.push({inp,nv});
-      } else {
-        let nv=val+lenBase*rate;
-        if(nv>=max){ nv=max; lenHit=true; }
-        if(nv<=min){ nv=min; lenHit=true; }
-        ups.push({inp,nv});
-      }
-    }
-    if(ups.length===0){ stopAnimation(); return; }
-    for(const u of ups) u.inp.value=u.nv;
-    if(lenHit) lenDirection*=-1;
-    onArmChange();
-    animFrameId=requestAnimationFrame(stepAnimation);
-  }
-  function startAnimation(){
-    if(animActive) return;
-    animActive=true; lenDirection=1; lastTimestamp=0; ignoreHistory=true;
-    animFrameId=requestAnimationFrame(stepAnimation);
-    gid('btnAnim').innerHTML='<i>止</i>STOP';
-    gid('btnAnim').classList.add('on');
-  }
-  function stopAnimation(){
-    if(animFrameId) cancelAnimationFrame(animFrameId);
-    animFrameId=null;
-    if(animActive){ animActive=false; ignoreHistory=false; pushState(); }
-    gid('btnAnim').innerHTML='<i>動</i>ANIMATE';
-    gid('btnAnim').classList.remove('on');
-  }
-  function toggleAnimation(){ animActive?stopAnimation():startAnimation(); }
-
-  let selectedSliders=new Set();
-  let tapping=false,tapT=null,dragOrigin=null;
-  function updateDeselBtn(){ gid('btnDesel').style.display=selectedSliders.size?'inline-block':'none'; }
-  function toggleSliderSel(id){
-    const w=document.querySelector('.sw[data-id="'+id+'"]'); if(!w) return;
-    if(selectedSliders.has(id)){ selectedSliders.delete(id); w.classList.remove('sel'); }
-    else { selectedSliders.add(id); w.classList.add('sel'); }
-    updateDeselBtn();
-  }
-  function clearSelection(){
-    selectedSliders.forEach(id=>{
-      const w=document.querySelector('.sw[data-id="'+id+'"]'); if(w) w.classList.remove('sel');
-    });
-    selectedSliders.clear(); updateDeselBtn();
-  }
-  function bindSliderLinking(){
-    document.querySelectorAll('.sw').forEach(w=>{
-      const sid=w.dataset.id, inp=w.querySelector('input');
-      w.addEventListener('pointerdown',()=>{ tapping=true; tapT=setTimeout(()=>tapping=false,220); });
-      w.addEventListener('click',()=>{ if(tapping){ toggleSliderSel(sid); tapping=false; clearTimeout(tapT); } });
-      inp.addEventListener('pointerdown',()=>{
-        dragOrigin={id:sid,startVal:parseFloat(inp.value),span:parseFloat(inp.max)-parseFloat(inp.min)};
-      });
-      inp.addEventListener('input',()=>{
-        const cur=parseFloat(inp.value);
-        if(selectedSliders.size>1&&selectedSliders.has(sid)&&dragOrigin&&dragOrigin.id===sid&&dragOrigin.span>0){
-          const frac=(cur-dragOrigin.startVal)/dragOrigin.span;
-          dragOrigin.startVal=cur;
-          for(const oid of selectedSliders){
-            if(oid===sid) continue;
-            const oth=document.getElementById(oid); if(!oth) continue;
-            const oMin=parseFloat(oth.min),oMax=parseFloat(oth.max);
-            let nv=parseFloat(oth.value)+frac*(oMax-oMin);
-            if(oid[0]==='a'||oid[0]==='p'){ nv=nv%360; if(nv<0) nv+=360; }
-            else nv=Math.min(oMax,Math.max(oMin,nv));
-            oth.value=nv;
-          }
-        }
-        pushState(); onArmChange();
-      });
-    });
-    document.addEventListener('pointerup',()=>{ dragOrigin=null; });
-    document.addEventListener('pointercancel',()=>{ dragOrigin=null; });
-  }
-
-  function onKey(e){
-    if(e.target.tagName==='INPUT') return;
-    switch(e.key.toLowerCase()){
-      case 'g': toggleGhost(); break;
-      case 'f': toggleFade(); break;
-      case 'i': toggleInk(); break;
-      case 'r': clearTraces(); break;
-      case 'z': if(e.ctrlKey||e.metaKey) undo(); break;
-      case 'y': if(e.ctrlKey||e.metaKey) redo(); break;
-      case 'c': resetCamera(); break;
-      case 't': toggleGrid(); break;
-      case 'a': toggleAnimation(); break;
-      case 'e': fitCamera(); break;
-      case 'd': toggleDrawer(); break;
-      case 'escape': clearSelection(); break;
-    }
-  }
-
-  const panel=gid('panel');
-  function toggleDrawer(){
-    panel.classList.toggle('collapsed');
-    requestAnimationFrame(resize);
-  }
-  function bindDrawer(){
-    gid('grip').addEventListener('click',e=>{ e.stopPropagation(); toggleDrawer(); });
-    gid('handle').addEventListener('click',e=>{
-      if(e.target.closest('.btn')||e.target.closest('.tab')) return;
-      toggleDrawer();
-    });
-    document.querySelectorAll('.tab').forEach(t=>{
-      t.addEventListener('click',()=>{
-        if(panel.classList.contains('collapsed')) toggleDrawer();
-        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
-        document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
-        t.classList.add('on');
-        gid('pane-'+t.dataset.pane).classList.add('on');
-        requestAnimationFrame(resize);
-      });
-    });
-  }
-
-  function init(){
-    gid('btnGhost').addEventListener('click',toggleGhost);
-    gid('btnFade').addEventListener('click',toggleFade);
-    gid('btnInk').addEventListener('click',toggleInk);
-    gid('btnGrid').addEventListener('click',toggleGrid);
-    gid('btnSplat').addEventListener('click',toggleSplat);
-    gid('btnClearTraces').addEventListener('click',clearTraces);
-    gid('btnUndo').addEventListener('click',undo);
-    gid('btnRedo').addEventListener('click',redo);
-    gid('btnSavePreset').addEventListener('click',savePreset);
-    gid('btnLoadPreset').addEventListener('click',loadPreset);
-    gid('btnAnim').addEventListener('click',toggleAnimation);
-    gid('btnDesel').addEventListener('click',clearSelection);
-    gid('autoGhostLock').addEventListener('change',e=>autoGhostOnLock=e.target.checked);
-    gid('infiniteTrail').addEventListener('change',e=>{ infiniteTrail=e.target.checked; markDirty(); });
-    gid('showHanko').addEventListener('change',e=>{ showHanko=e.target.checked; markDirty(); });
-    gid('btnFX').addEventListener('click',()=>flipAxis('x'));
-    gid('btnFY').addEventListener('click',()=>flipAxis('y'));
-    gid('btnFZ').addEventListener('click',()=>flipAxis('z'));
-    gid('camIso').addEventListener('click',()=>setCamera('iso'));
-    gid('camTop').addEventListener('click',()=>setCamera('top'));
-    gid('camFront').addEventListener('click',()=>setCamera('front'));
-    gid('camSide').addEventListener('click',()=>setCamera('side'));
-    gid('camFit').addEventListener('click',fitCamera);
-    gid('camReset').addEventListener('click',resetCamera);
-    for(let i=1;i<=3;i++) lockBtns[i].addEventListener('click',()=>toggleLock(i));
-
-    gid('btnLoadImg').addEventListener('click',()=>gid('imgInput').click());
-    gid('imgInput').addEventListener('change',e=>{
-      const f=e.target.files&&e.target.files[0];
-      if(f) loadImageFile(f);
-      e.target.value='';
-    });
-    gid('btnTrace').addEventListener('click',()=>{ trace?stopTrace():startTrace(); });
-
-    let reTimer=null;
-    for(const id of ['trThresh','trDetail','trSmooth','trSubpx']){
-      gid(id).addEventListener('input',()=>{
-        if(!sobelThin) return;
-        trStat.textContent='recomputing...';
-        clearTimeout(reTimer);
-        reTimer=setTimeout(rebuildPaths,140);
-      });
-    }
-    const sizeStat=gid('sizeStat');
-    gid('trSize').addEventListener('input',()=>{
-      const v=parseFloat(gid('trSize').value);
-      sizeStat.textContent=v.toFixed(0)+'%';
-      if(!trace) rescaleDrawing(v/100);
-    });
-
-    const armStat=gid('armStat');
-    gid('armAlpha').addEventListener('input',e=>{
-      armAlpha=parseFloat(e.target.value)/100;
-      armStat.textContent=e.target.value+'%';
-      markDirty();
-    });
-    gid('btnWeight').addEventListener('click',()=>{
-      weightMode=!weightMode;
-      gid('btnWeight').classList.toggle('on',weightMode);
-      resetInk(); markDirty();
-    });
-    gid('btnCapture').addEventListener('click',captureArtwork);
-    gid('dlCapture').addEventListener('click',downloadCapture);
-    gid('outWrap').addEventListener('click',e=>{
-      if(e.target===e.currentTarget) gid('outWrap').style.display='none';
-    });
-
-    bindSliderLinking();
-    bindDrawer();
-    window.addEventListener('keydown',onKey);
-    window.addEventListener('resize',resize);
-    if(window.ResizeObserver) new ResizeObserver(resize).observe(stage);
-
-    gid('btnSplat').classList.add('on');
-    resize(); rebuildBasis(); fitCamera();
-
-    selectedSliders.add('a3'); selectedSliders.add('p3');
-    document.querySelector('.sw[data-id="a3"]').classList.add('sel');
-    document.querySelector('.sw[data-id="p3"]').classList.add('sel');
-    updateDeselBtn();
-
-    pushState(); onArmChange();
-    requestAnimationFrame(frame);
-  }
-  init();
+/* ───────────── boot ───────────── */
+resize(); resetCamera(false);
+setSource("—", []);
+requestAnimationFrame(loop);
+(async () => {
+  if (await loadLive()) { if (!S.sessions.length) $("srcNote").innerHTML += " Nothing collected yet. <b>DEMO DATA</b> shows what it will look like."; }
+  else setSource("demo · made-up visits (no live data reachable here)", parseBatches(demoData()));
 })();
 </script>
 </body>

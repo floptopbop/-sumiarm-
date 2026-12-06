@@ -1,0 +1,32 @@
+name: collect-trails
+
+on:
+  schedule:
+    - cron: "23 * * * *"     # every hour (GitHub may run it a bit late)
+  workflow_dispatch:          # "Run workflow" button for a manual collect
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-trails
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect from ntfy
+        run: python3 collect_trails.py
+      - name: Commit new data
+        run: |
+          git config user.name  "trails-bot"
+          git config user.email "trails-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "nothing new"
+          else
+            git commit -m "trails: collect $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
